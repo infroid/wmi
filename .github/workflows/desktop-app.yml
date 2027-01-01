@@ -3,6 +3,8 @@ name: Build desktop app
 # Installers are kept as workflow artifacts only. Nothing is published or released.
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ['desktop/**', 'package.json', 'package-lock.json', '.github/workflows/desktop-app.yml']
   push:
     tags: ['v*']
 
