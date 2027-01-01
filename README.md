@@ -53,7 +53,7 @@ npm run desktop:dist    # installer for this machine
 
 In the app, open **Your AI**, switch AI control on and copy the setup lines for Claude Desktop, Claude Code or Codex. It listens on this computer only and needs a token.
 
-`.github/workflows/desktop-app.yml` builds macOS and Windows installers as workflow artifacts. They are not signed for distribution.
+`.github/workflows/desktop-app.yml` builds macOS and Windows installers as workflow artifacts and checks that each built app starts. It runs on pull requests that touch the app. The installers are not signed for distribution.
 
 ## In-app assistant
 

@@ -16,12 +16,14 @@ Nothing is deployed until it is merged to `master`.
 | --- | --- |
 | Types, lint, unit tests | Pass (`npm run lint`, `npm test`) |
 | Desktop app end to end, on Linux | Pass (`tests/desktop/e2e.mjs`) |
+| Packaged app starts and takes AI calls, on GitHub's macOS and Windows machines | Pass (`desktop-app.yml`) |
 | Screens from 320 px phone to 1440 px desktop, in Chromium | No errors, no sideways scroll |
 
 ## Not checked
 
 - Real phones, Safari, Firefox and a screen reader.
-- The macOS and Windows installers. They have never been built or run, and are unsigned.
+- Installing from the `.dmg` or `.exe` on a person's own computer. Both are unsigned, so the system warns first.
+- Claude Desktop, Claude Code or Codex connecting to the app.
 - The assistant against the real Claude API. Its tests use a scripted stand-in.
 - GI titles against the live registry.
 
