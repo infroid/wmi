@@ -27,10 +27,12 @@ jobs:
             os: macos-latest
             platform: --mac
             installers: release/*.dmg
+            app: release/mac-arm64/Wear My India Studio.app/Contents/MacOS/Wear My India Studio
           - name: windows
             os: windows-latest
             platform: --win
             installers: release/*.exe
+            app: release/win-unpacked/Wear My India Studio.exe
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -51,6 +53,22 @@ jobs:
       # Without a Developer ID the Mac app is signed ad hoc and the Windows installer is unsigned.
       - name: Build installers
         run: npx electron-builder ${{ matrix.platform }} --publish never
+      # Starts the packaged app and drives it as an AI client would.
+      - name: Check that the built app runs
+        timeout-minutes: 10
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          node tests/desktop/e2e.mjs
+        env:
+          WMI_APP: ${{ matrix.app }}
+          WMI_E2E_OUT: e2e-out
+      - name: Upload what the app showed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screens-${{ matrix.name }}
+          path: e2e-out
+          if-no-files-found: ignore
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:

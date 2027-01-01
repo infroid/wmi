@@ -2,6 +2,7 @@
  * Runs the real desktop app and drives it from outside: the page through Playwright, the AI side through the
  * MCP client. Needs a display:  npm run desktop:build && xvfb-run -a node tests/desktop/e2e.mjs
  * With WMI_APP=<packaged executable> it checks an installed build instead. Screenshots go to WMI_E2E_OUT.
+ * The desktop-app workflow does that on macOS and Windows.
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -237,7 +238,8 @@ async function main() {
 
   const on = await page.evaluate(() => window.wmiDesktop.mcp.setEnabled(true))
   check('AI control turns on, on this computer only', on.enabled && on.url.startsWith('http://127.0.0.1:') && !on.error, on.url)
-  check('mcp.json is private', (statSync(config).mode & 0o777) === 0o600, (statSync(config).mode & 0o777).toString(8))
+  // Windows has no owner-only mode bits; there the file is protected by the user's own profile folder.
+  if (process.platform !== 'win32') check('mcp.json is private', (statSync(config).mode & 0o777) === 0o600, (statSync(config).mode & 0o777).toString(8))
   await checkRefusals(on.url, on.token)
   // The stand-in's log is what shows a change arriving; an installed app is checked through the bridge below.
   if (!packaged) await checkTools(on.url, on.token, page)
