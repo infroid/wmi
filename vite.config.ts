@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
@@ -8,6 +8,13 @@ export default defineConfig({
   build: {
     outDir: 'web',
     emptyOutDir: true,
+    rollupOptions: {
+      // The website and the design studio are two pages of one build.
+      input: ['index.html', 'studio.html'],
+    },
+  },
+  test: {
+    include: ['tests/**/*.test.ts'],
   },
   server: {
     host: true,

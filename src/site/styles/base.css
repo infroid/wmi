@@ -1,0 +1,112 @@
+/* Page frame, type, header and the controls the website adds to the shared tokens. */
+:root {
+  --gutter: clamp(16px, 4vw, 48px);
+  --muted: rgb(26 21 18 / 74%);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+
+body {
+  margin: 0;
+  background: var(--kora);
+  color: var(--kajal);
+  font: 400 1.0625rem/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.18; text-wrap: balance; }
+
+p { text-wrap: pretty; }
+img { display: block; max-width: 100%; height: auto; }
+figure { margin: 0; }
+figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+a { color: var(--lac); text-underline-offset: 0.22em; }
+
+.wrap { width: min(100% - 2 * var(--gutter), 1240px); margin-inline: auto; }
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 30;
+  padding: 0.6rem 1rem;
+  background: var(--kajal);
+  color: var(--paper);
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
+
+/* Anek's deep Devanagari descender makes Latin labels ride high; this centres them. */
+.btn { padding-top: 0.2em; }
+.btn-large { min-height: 52px; padding-inline: 1.6rem; font-size: 1.05rem; }
+.text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+
+.swatch { position: relative; width: 100%; aspect-ratio: var(--shape); overflow: hidden; background: var(--mitti); }
+.swatch canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Header */
+.masthead { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line); background: var(--kora); }
+.masthead-row { display: flex; align-items: center; gap: 0.5rem; min-height: 68px; }
+.brand { display: flex; align-items: center; gap: 0.6rem; color: var(--kajal); font-family: var(--display); line-height: 1.15; text-decoration: none; }
+.brand img { width: 40px; height: 40px; }
+.brand span { display: grid; white-space: nowrap; }
+.brand small { color: var(--kansa-ink); font-size: 0.75rem; }
+.site-nav { display: flex; gap: 1.75rem; margin-inline: auto 1.75rem; }
+.site-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--kajal); font-size: 0.98rem; text-decoration: none; }
+.site-nav a:hover { color: var(--lac); text-decoration: underline; }
+.menu-button { display: none; }
+
+@media (max-width: 1023px) {
+  .menu-button { display: inline-flex; margin-left: auto; padding: 0 0.7rem; }
+  .masthead-cta { padding: 0 0.85rem; }
+  .site-nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0.5rem var(--gutter) 1rem;
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--paper);
+  }
+  .site-nav.is-open { display: flex; }
+  .site-nav a { min-height: 48px; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
+}
+@media (max-width: 479px) {
+  .from-phone { display: none; }
+}
+@media (max-width: 359px) {
+  .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Chapters */
+.chapter { padding-block: clamp(4rem, 9vw, 7.5rem); }
+.chapter-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: end; gap: 1.25rem 3rem; margin-bottom: clamp(2rem, 5vw, 3.5rem); }
+.chapter-head h2 { font-size: clamp(2.2rem, 4.8vw, 3.9rem); line-height: 1.1; }
+/* The selvedge: a fine kansa line over a lac one. */
+.chapter-head h2::before { display: block; width: 56px; height: 7px; margin-bottom: 1.4rem; border-top: 1px solid var(--kansa); border-bottom: 3px solid currentcolor; content: ''; }
+.chapter-head p { margin: 0; font-size: 1.15rem; }
+@media (max-width: 767px) {
+  .chapter-head { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Radio groups drawn as chips */
+.picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+.picker legend { float: left; margin-right: 0.5rem; padding: 0; line-height: 44px; font-weight: 600; }
+.picker legend.sr-only { float: none; }
+.picker label { position: relative; }
+.picker input { position: absolute; opacity: 0; }
+.picker span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 0.95rem; cursor: pointer; }
+.picker input:checked + span { border-color: var(--kajal); background: var(--kajal); color: var(--paper); }
+.picker input:focus-visible + span { outline: 2px solid var(--kansa-ink); outline-offset: 2px; }

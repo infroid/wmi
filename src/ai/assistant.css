@@ -1,0 +1,133 @@
+/* The assistant panel. It fills whatever holds it: a side panel, a narrow column or a phone sheet. */
+.as-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--kajal);
+  font: 400 0.95rem/1.5 var(--body);
+  text-align: left;
+}
+.as-panel *,
+.as-panel *::before,
+.as-panel *::after { box-sizing: border-box; }
+.as-panel p { margin: 0; }
+
+.as-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.as-title { margin: 0; font: 400 1.2rem/1.4 var(--display); }
+.as-actions { display: flex; margin-right: -10px; }
+.as-model { display: flex; flex: 1 0 100%; align-items: center; gap: 10px; color: var(--neem-ink); font-size: 0.85rem; }
+.as-model select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--kajal);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.as-panel .as-small { min-height: 36px; padding: 0 10px; font-size: 0.85rem; }
+
+/* A phone leaves the panel about a third of the screen, so the header becomes one row. */
+@media (max-width: 960px) and (max-height: 960px) {
+  .as-head:has(.as-model) { position: relative; flex-wrap: nowrap; padding-block: 6px; }
+  .as-head:has(.as-model) .as-title,
+  .as-model span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .as-model { order: -1; flex: 1 1 0; min-width: 0; }
+}
+
+.as-scroll {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  margin: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.as-scroll:focus-visible { outline-offset: -3px; }
+/* Items keep their height and the column scrolls. */
+.as-scroll > * { flex-shrink: 0; }
+
+.as-panel .as-lead { margin: 0; font: 500 1.5rem/1.25 var(--hero); color: var(--lac); }
+.as-fine { color: var(--neem-ink); font-size: 0.83rem; line-height: 1.45; }
+.as-panel a { color: var(--lac); }
+
+.as-welcome { display: flex; flex-direction: column; gap: 12px; }
+.as-welcome ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.as-panel .as-example {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--kora);
+  border-color: var(--line);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+}
+.as-panel .as-example:hover { border-color: var(--kansa); }
+
+.as-you,
+.as-claude { white-space: pre-wrap; overflow-wrap: anywhere; }
+.as-you { align-self: flex-end; max-width: 88%; padding: 8px 12px; border-radius: 14px 14px 3px 14px; background: var(--kora); }
+
+.as-card { padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--kansa); border-radius: var(--radius); }
+.as-card-title { font-weight: 600; }
+.as-card ul { margin: 4px 0 0; padding: 0; list-style: none; color: var(--neem-ink); font-size: 0.83rem; line-height: 1.45; overflow-wrap: anywhere; }
+.as-card li + li { margin-top: 3px; }
+.as-card summary { margin-top: 4px; padding: 4px 0; color: var(--lac); cursor: pointer; font-size: 0.83rem; }
+
+.as-look { margin: 0; }
+.as-look img { display: block; max-width: 100%; max-height: 180px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--kora); }
+.as-look figcaption { margin-top: 4px; color: var(--neem-ink); font-size: 0.8rem; }
+
+.as-note { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; color: var(--neem-ink); font-size: 0.86rem; overflow-wrap: anywhere; }
+.as-note.as-error { padding: 10px 12px; border: 1px solid rgb(91 31 49 / 28%); border-radius: var(--radius); background: rgb(91 31 49 / 6%); color: var(--kajal); }
+.as-panel .as-banner { margin: 8px 16px 0; }
+
+.as-status { display: flex; align-items: center; gap: 8px; color: var(--neem-ink); font-size: 0.85rem; }
+.as-status::before { width: 8px; height: 8px; border-radius: 50%; background: var(--kansa); content: ''; animation: as-breathe 1.4s var(--ease) infinite alternate; }
+@keyframes as-breathe { from { opacity: 0.25; } to { opacity: 1; } }
+
+.as-undo { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+.as-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  font: 400 1rem/1.5 var(--body); /* 16px keeps phones from zooming in on focus */
+}
+.as-composer { display: flex; align-items: flex-end; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.as-composer textarea { flex: 1; min-width: 0; max-height: 9rem; resize: none; field-sizing: content; }
+
+.as-key { gap: 12px; }
+.as-key > .btn { align-self: flex-start; }
+.as-label { margin-bottom: -6px; font-weight: 600; }
+.as-check { display: flex; align-items: flex-start; gap: 10px; min-height: 32px; }
+.as-check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--lac); }
+.as-check small { display: block; color: var(--neem-ink); font-size: 0.8rem; }
+
+@media (pointer: coarse) {
+  .as-panel .as-small,
+  .as-model select { min-height: 44px; }
+}
