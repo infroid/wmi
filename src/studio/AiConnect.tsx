@@ -1,10 +1,11 @@
 /** Let an AI app on this computer design with the person. Desktop only; off until they switch it on. */
 import { useEffect, useState } from 'react'
+import { setUps, type SetUp } from '../shared/ai-setup'
 import { desktop, type McpStatus } from '../shared/bridge'
 import { Toggle } from './controls'
 import { Dialog } from './Dialog'
 
-function Snippet({ label, text }: { label: string; text: string }) {
+function Snippet({ app, steps, text }: SetUp) {
   const [copied, setCopied] = useState(false)
   const copy = () =>
     navigator.clipboard.writeText(text).then(
@@ -14,28 +15,30 @@ function Snippet({ label, text }: { label: string; text: string }) {
   return (
     <div className="st-snippet">
       <div className="st-row">
-        <strong className="st-grow">{label}</strong>
+        <strong className="st-grow">{app}</strong>
         <button type="button" className="btn" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
       </div>
+      <p className="st-note">{steps}</p>
       <pre>{text}</pre>
     </div>
   )
 }
 
-function snippets(status: McpStatus): { label: string; text: string }[] {
-  const out: { label: string; text: string }[] = []
-  if (status.stdio) {
-    const server = { command: status.stdio.command, args: status.stdio.args, env: status.stdio.env }
-    out.push({ label: 'Claude Desktop (claude_desktop_config.json)', text: JSON.stringify({ mcpServers: { 'wear-my-india': server } }, null, 2) })
-  }
-  if (status.url && status.token) {
-    out.push({
-      label: 'Claude Code',
-      text: `claude mcp add --transport http wear-my-india ${status.url} --header "Authorization: Bearer ${status.token}"`,
-    })
-    out.push({ label: 'Codex (~/.codex/config.toml)', text: `[mcp_servers.wear-my-india]\nurl = "${status.url}"\nhttp_headers = { Authorization = "Bearer ${status.token}" }` })
-  }
-  return out
+function SetUps({ status, onNewKey }: { status: McpStatus; onNewKey(): void }) {
+  return (
+    <>
+      <p className="st-note">Keep this studio open while you use these apps.</p>
+      {/* Keyed by the text, so a changed set-up no longer says it was copied. */}
+      {setUps(status).map((s) => <Snippet key={s.text} {...s} />)}
+      <p className="st-note">
+        The Claude Code and Codex settings hold a private key for this computer. Do not share them. If one gets out,
+        make a new key, then copy those two again.
+      </p>
+      <div className="st-row">
+        <button type="button" className="btn" onClick={onNewKey}>Make a new key</button>
+      </div>
+    </>
+  )
 }
 
 function DesktopPanel() {
@@ -56,12 +59,21 @@ function DesktopPanel() {
     <>
       <Toggle label="Allow AI apps on this computer to design with me" checked={status.enabled} onChange={(on) => take(bridge.mcp.setEnabled(on))} />
       <p className="st-note">
-        A connected app can read and change the open design, and take pictures of it. It cannot change parts you lock,
-        send an order, or reach anything else on your computer through this studio.
+        A connected app can read and change the open design, and take pictures of it. What it reads, including names,
+        lettering and notes, goes to that app and the AI service it uses. It is told which measurements are filled in
+        under Fit, not their values.
+      </p>
+      <p className="st-note">
+        It cannot change parts you lock, send an order, or reach anything else on your computer through this studio.
       </p>
       {status.error && <p role="alert">{status.error}</p>}
-      {status.enabled && snippets(status).map((s) => <Snippet key={s.label} {...s} />)}
-      {status.enabled && <p className="st-note">These settings hold a private key for this computer. Do not share them.</p>}
+      {status.moved && (
+        <p role="alert">
+          Another program was using the studio’s old address, so the address and key are new. Copy the Claude Code or
+          Codex set-up again. Claude Desktop needs no change.
+        </p>
+      )}
+      {status.enabled && <SetUps status={status} onNewKey={() => take(bridge.mcp.newKey())} />}
     </>
   )
 }

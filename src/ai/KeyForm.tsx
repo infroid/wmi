@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { desktop } from '../shared/bridge'
+import { WHAT_IS_SENT } from './conversation'
 import { keyStore } from './key'
 
 type Props = { warning: string | null; forgotten: boolean; onSaved(): void }
@@ -33,6 +34,7 @@ export function KeyForm({ warning, forgotten, onSaved }: Props) {
     <form className="as-scroll as-key" onSubmit={submit}>
       <h3 className="as-lead">Design with Claude</h3>
       <p>Describe the saree you have in mind and Claude sets it up in the studio with you. It uses your own Claude API key, and usage is billed to your Claude account.</p>
+      <p>{WHAT_IS_SENT}</p>
       {forgotten && <p role="status">Your key has been removed from this device.</p>}
       {warning && <p className="as-note as-error" role="alert">{warning}</p>}
       <label className="as-label" htmlFor={id}>Claude API key</label>

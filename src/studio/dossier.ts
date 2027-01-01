@@ -1,11 +1,12 @@
-/** The commission file: one self-contained page the atelier can read, print and reload. */
+/** The commission file: one self-contained page the atelier can read and print, and the studio can open again. */
 import { craftOf } from '../core/crafts'
 import type { Design } from '../core/design'
-import { checkDesign } from '../core/rules'
+import { fromJson } from '../core/parse'
 import { PARTS, specRows } from '../core/spec'
+import { issuesOf } from './checks'
 import { clothPicture } from './pictures'
 
-export type Contact = { name: string; reach: string; city: string; message: string }
+export type Contact = { name: string; reach: string; city: string }
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -34,7 +35,7 @@ function table(design: Design): string {
 
 export function dossierHtml(design: Design, contact: Contact): string {
   const craft = craftOf(design.craft)
-  const checks = checkDesign(design).map((i) => `<li><b>${i.severity === 'cannot' ? 'Cannot be made as drawn' : i.severity === 'confirm' ? 'To confirm' : 'Note'}:</b> ${escape(i.message)}</li>`)
+  const checks = issuesOf(design).map((i) => `<li><b>${i.severity === 'cannot' ? 'Cannot be made as drawn' : i.severity === 'confirm' ? 'To confirm' : 'Note'}:</b> ${escape(i.message)}</li>`)
   const who = [contact.name, contact.reach, contact.city].filter(Boolean).map(escape).join(' · ')
   // `<` is escaped so that no value can close the script element early.
   const data = JSON.stringify(design).replaceAll('<', '\\u003c')
@@ -47,15 +48,21 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <h1>${escape(design.name)}</h1>
 <p>Commission file · ${escape(craft.name)} · design ${escape(design.id)}</p>
 <p>${who || 'Contact not filled in'}</p>
-${contact.message ? `<p>${escape(contact.message)}</p>` : ''}
 ${design.occasion ? `<p>Occasion: ${escape(design.occasion)}</p>` : ''}
 ${design.notes ? `<p>Notes: ${escape(design.notes)}</p>` : ''}
-<p><i>Design study. Woven cloth will differ from the screen in colour and texture. Price and time are quoted by the atelier after review.</i></p>
+<p><i>Design study. Woven cloth will differ from the screen in colour and texture.</i></p>
 ${checks.length ? `<h2>For the atelier</h2><ul>${checks.join('')}</ul>` : ''}
 ${pictures(design)}
 ${table(design)}
 <script type="application/json" id="wmi-design">${data}</script>
 </body></html>`
+}
+
+/** The design held in a commission file saved from this studio, or null. */
+export function designIn(file: string): Design | null {
+  // `<` is escaped inside the data, so the first closing tag ends it.
+  const data = /<script type="application\/json" id="wmi-design">([\s\S]*?)<\/script>/.exec(file)?.[1]
+  return data ? fromJson(data) : null
 }
 
 export const fileName = (design: Design): string =>

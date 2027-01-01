@@ -5,7 +5,7 @@
  */
 import { fibre, type Craft, type FibreInfo, type Hints, type Process, type Source } from './catalog'
 import { isZari } from './colour'
-import type { Border, BodyPattern, BorderStyle, Design, PalluSection, PalluSectionKind, ZariKind } from './design'
+import type { Border, BodyPattern, BorderStyle, Design, PalluSection, PalluSectionKind, TextMark, ZariKind } from './design'
 
 const GOLD = '#D2A862'
 const SILVER = '#C9CCD1'
@@ -13,9 +13,17 @@ const SILVER = '#C9CCD1'
 const ALL_PALLU: PalluSectionKind[] = ['plain', 'stripes', 'motif-row', 'panel', 'jaal', 'temple']
 const SIMPLE_PALLU: PalluSectionKind[] = ['plain', 'stripes', 'motif-row']
 
+// Check each title, status and expiry on the live GI registry before real orders (docs/findings/saree-craft-research.md).
+/** Lists handloom GIs only, so it backs the woven crafts. */
 const GI_TITLES: Source = {
-  claim: 'GI titles, from a written answer in Parliament; verify on the registry before publishing',
+  claim: 'GI titles, from a written answer in Parliament',
   url: 'https://eparlib.nic.in/bitstream/123456789/957752/1/AU1975.pdf',
+}
+
+/** The print, paint, tie-dye and embroidery titles. */
+const GI_REGISTER: Source = {
+  claim: 'GI registrations, IP India',
+  url: 'https://www.ipindia.gov.in/storage/uploads/docs-operator/aa9ef4c8-ae0e-4717-9181-52b6a9479b82.pdf',
 }
 
 function hints(process: Process, threadsPerCm = 9): Hints {
@@ -93,7 +101,7 @@ function look(craft: string, spec: Look): (design: Design) => Design {
       blouse: {
         ...design.blouse,
         colour: palette.edge,
-        motif: spec.pattern === 'plain' ? 'none' : spec.motif,
+        motif: spec.pattern === 'plain' || spec.pattern === 'leheriya' ? 'none' : spec.motif,
         piping: false,
         pipingColour: palette.thread,
       },
@@ -119,7 +127,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawing: 'woven',
     ownDrawingNote: 'Your motif or lettering is graphed thread by thread and set up on the loom for your saree.',
     zari: true,
-    notes: ['Curves and letters step along the thread grid.', 'Warp colour is set for a whole warp; the atelier confirms the shade.'],
+    notes: ['Curves and letters step along the thread grid.', 'Warp colour is set for a whole warp, so the exact shade needs checking.'],
     sources: [
       { claim: 'Kadhwa technique (weaver-retailer description)', url: 'https://khinkhwab.com/blogs/news/what-is-kadwa-weaving' },
       { claim: 'Motifs, borders and fabric bases', url: 'https://en.wikipedia.org/wiki/Banarasi_sari' },
@@ -176,7 +184,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawing: 'woven',
     ownDrawingNote: 'A new motif or monogram is graphed and set on the jacquard before weaving.',
     zari: true,
-    notes: ['The pallu join stays faintly visible. That is how it is made.', 'Warp colour is shared by a long warp; the atelier confirms the shade.'],
+    notes: ['The pallu join stays faintly visible. That is how it is made.', 'Warp colour is shared by a long warp, so the exact shade needs checking.'],
     sources: [
       { claim: 'Korvai, petni and jacquards', url: 'https://en.vikaspedia.in/social-welfare/entrepreneurship/indian-handloom/kancheepuram-silk-sarees' },
       { claim: 'Border motifs and three shuttles', url: 'https://kancheepuram.nic.in/about-district/gi-tag-product-kancheevaram-silks-and-sarees/' },
@@ -231,7 +239,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawingNote: 'A small butti or monogram can be woven. The border takes only simple repeats.',
     zari: true,
     notes: ['The sheer ground suits light, open patterns.', 'The border cannot carry drawings or lettering.'],
-    sources: [{ claim: 'Fibre, looms and motifs', url: 'https://en.wikipedia.org/wiki/Chanderi_sari' }, GI_TITLES],
+    sources: [{ claim: 'Yarns, sheerness and extra weft', url: 'https://en.vikaspedia.in/social-welfare/entrepreneurship/indian-handloom/chanderi-saree-and-cotton-silk-dress-material' }, GI_TITLES],
     look: look('chanderi', {
       fibre: 'silk-cotton', zari: 'imitation',
       palette: { body: '#F1E9DA', motif: GOLD, accent: '#C9607A', edge: '#C9A987', thread: GOLD, pallu: '#F1E9DA' },
@@ -256,7 +264,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawingNote: 'The loom makes small geometric repeats only. A drawing or name is added by hand embroidery.',
     zari: true,
     notes: ['Borders are small geometric repeats.', 'A long warp carries several sarees, so its colour is shared.'],
-    sources: [{ claim: 'Yarns and border', url: 'https://en.wikipedia.org/wiki/Maheshwari_sari' }, GI_TITLES],
+    sources: [{ claim: 'Yarns and border', url: 'https://en.vikaspedia.in/social-welfare/entrepreneurship/indian-handloom/maheshwari-sarees-and-cotton-silk-dress-materials' }, GI_TITLES],
     look: look('maheshwari', {
       fibre: 'silk-cotton', zari: 'imitation',
       palette: { body: '#5C2A4A', weft: '#0E5A6E', motif: GOLD, accent: '#D89A1C', edge: '#D89A1C', thread: GOLD, pallu: '#5C2A4A' },
@@ -280,8 +288,8 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawing: 'woven',
     ownDrawingNote: 'A drawing or monogram can be graphed and inlaid. Very fine lettering is limited by the weft.',
     zari: true,
-    notes: ['The atelier tells you whether your motifs are inlaid by hand or by jacquard.'],
-    sources: [{ claim: 'Technique and motifs', url: 'https://en.wikipedia.org/wiki/Uppada_Jamdani_sari' }, GI_TITLES],
+    notes: ['Motifs may be inlaid by hand or by jacquard.'],
+    sources: [{ claim: 'Technique and motifs', url: 'https://en.vikaspedia.in/social-welfare/entrepreneurship/indian-handloom/uppada-jamdani-silk-saree' }, GI_TITLES],
     look: look('uppada-jamdani', {
       fibre: 'mulberry-silk', zari: 'pure',
       palette: { body: '#1E8F91', motif: '#F8F5EE', accent: GOLD, edge: '#0E5A6E', thread: GOLD, pallu: '#1E8F91' },
@@ -306,7 +314,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawingNote: 'The open check takes small buttis. A larger drawing or a name is added by embroidery.',
     zari: true,
     notes: ['The open, airy ground cannot carry dense patterning.'],
-    sources: [{ claim: 'Khat check and borders', url: 'https://en.wikipedia.org/wiki/Kota_Doria' }, GI_TITLES],
+    sources: [{ claim: 'Khat check', url: 'https://en.wikipedia.org/wiki/Kota_Doria' }, GI_TITLES],
     look: look('kota-doria', {
       fibre: 'silk-cotton', zari: 'imitation',
       palette: { body: '#D9D27A', motif: GOLD, accent: '#D9731D', edge: '#D9731D', thread: GOLD, pallu: '#D9D27A' },
@@ -320,7 +328,7 @@ export const CRAFTS: readonly Craft[] = [
     kind: 'Handloom weave',
     place: 'Balaramapuram, Kerala',
     gi: 'Balaramapuram Sarees and Fine Cotton Fabrics',
-    technique: 'Fine unbleached cotton woven on pit looms with a zari border.',
+    technique: 'Fine cotton woven on pit looms with a zari border.',
     hints: hints('weave', 9),
     fibres: ['fine-cotton', 'handloom-cotton'],
     patterns: ['plain', 'butis'],
@@ -330,9 +338,10 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawing: 'woven',
     ownDrawingNote: 'A single butta or monogram can be inlaid by hand along a printed outline.',
     zari: true,
+    zariRequired: true,
     ground: ['#F1E9DA', '#F8F5EE'],
     notes: ['The ground stays off-white: that is what makes it kasavu.'],
-    sources: [{ claim: 'Balaramapuram handloom', url: 'https://en.wikipedia.org/wiki/Balaramapuram_handloom' }, GI_TITLES],
+    sources: [{ claim: 'Pit looms and zari border', url: 'https://en.wikipedia.org/wiki/Balaramapuram_handlooms' }, GI_TITLES],
     look: look('kerala-kasavu', {
       fibre: 'fine-cotton', zari: 'pure',
       palette: { body: '#F1E9DA', motif: GOLD, accent: '#0F6B52', edge: '#F1E9DA', thread: GOLD, pallu: '#F1E9DA' },
@@ -354,7 +363,7 @@ export const CRAFTS: readonly Craft[] = [
     pallu: ['stripes', 'motif-row', 'panel', 'temple', 'plain'],
     motifs: ['vanki', 'tara', 'elephant', 'parrot', 'phool', 'fish'],
     ownDrawing: 'embroidery',
-    ownDrawingNote: 'Ikat cannot draw free shapes or letters. A name or drawing is added by hand embroidery.',
+    ownDrawingNote: 'Here, a name or your own drawing is added to this ikat by hand embroidery.',
     zari: true,
     notes: ['Edges are stepped and softly feathered.', 'Colours are fixed once the yarn is dyed.'],
     sources: [{ claim: 'Tie-and-dye before weaving', url: 'https://en.wikipedia.org/wiki/Pochampally_Saree' }, GI_TITLES],
@@ -382,7 +391,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawingNote: 'Tied dots suit bold shapes; a name or fine drawing is added by hand embroidery.',
     zari: false,
     notes: ['Every shape is made of dots; there are no solid fine lines.'],
-    sources: [{ claim: 'Technique', url: 'https://en.wikipedia.org/wiki/Bandhani' }, GI_TITLES],
+    sources: [{ claim: 'Technique', url: 'https://en.wikipedia.org/wiki/Bandhani' }, GI_REGISTER],
     look: look('kutch-bandhani', {
       fibre: 'georgette', zari: 'none',
       palette: { body: '#A3172A', motif: '#F1E9DA', accent: '#D89A1C', edge: '#1F4535', thread: '#D89A1C', pallu: '#A3172A' },
@@ -433,7 +442,7 @@ export const CRAFTS: readonly Craft[] = [
     zari: false,
     ground: ['#1F2F5C', '#8E4124', '#A3172A', '#1A1512', '#F1E9DA'],
     notes: ['Colours follow the dye process: indigo, madder, black and white.', 'Small shifts between blocks are part of hand printing.'],
-    sources: [{ claim: 'Process', url: 'https://en.wikipedia.org/wiki/Ajrak' }, GI_TITLES],
+    sources: [{ claim: 'Process', url: 'https://en.wikipedia.org/wiki/Ajrak' }, GI_REGISTER],
     look: look('kutch-ajrakh', {
       fibre: 'handloom-cotton', zari: 'none',
       palette: { body: '#1F2F5C', motif: '#F1E9DA', accent: '#A3172A', edge: '#8E4124', thread: '#F1E9DA', pallu: '#1F2F5C' },
@@ -458,7 +467,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawingNote: 'Your drawing, monogram or date can be drawn in by the artist.',
     zari: false,
     notes: ['Natural-dye colours cannot match a screen exactly.', 'The traditional process treats cloth with buffalo milk.'],
-    sources: [{ claim: 'Freehand pen and natural dyes', url: 'https://en.wikipedia.org/wiki/Kalamkari' }, GI_TITLES],
+    sources: [{ claim: 'Freehand pen and natural dyes', url: 'https://en.wikipedia.org/wiki/Kalamkari' }, GI_REGISTER],
     look: look('srikalahasti-kalamkari', {
       fibre: 'mulberry-silk', zari: 'none',
       palette: { body: '#C9A987', motif: '#5A3324', accent: '#8E4124', edge: '#8E4124', thread: '#F1E9DA', pallu: '#C9A987' },
@@ -483,7 +492,7 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawingNote: 'Your drawing or monogram is traced on the cloth and stitched by hand.',
     zari: false,
     notes: ['Keep lettering large enough for the stitch.'],
-    sources: [{ claim: 'Process and stitches', url: 'https://en.wikipedia.org/wiki/Chikan_(embroidery)' }, GI_TITLES],
+    sources: [{ claim: 'Process and stitches', url: 'https://en.wikipedia.org/wiki/Chikan_(embroidery)' }, GI_REGISTER],
     look: look('lucknow-chikankari', {
       fibre: 'georgette', zari: 'none',
       palette: { body: '#9C8BB4', motif: '#F8F5EE', accent: '#F8F5EE', edge: '#9C8BB4', thread: '#F8F5EE', pallu: '#9C8BB4' },
@@ -507,8 +516,9 @@ export const CRAFTS: readonly Craft[] = [
     ownDrawing: 'embroidery',
     ownDrawingNote: 'Any outline can be pricked onto the cloth and worked in metal thread.',
     zari: true,
-    notes: ['Heavy work adds weight; the atelier advises on how much the cloth will carry.'],
-    sources: [{ claim: 'Technique', url: 'https://en.wikipedia.org/wiki/Zardozi' }, GI_TITLES],
+    zariRequired: true,
+    notes: ['Heavy work adds weight, so how much the cloth will carry needs checking.'],
+    sources: [{ claim: 'Technique', url: 'https://en.wikipedia.org/wiki/Zardozi' }, GI_REGISTER],
     look: look('zardozi', {
       fibre: 'mulberry-silk', zari: 'imitation',
       palette: { body: '#1A1512', motif: GOLD, accent: '#6B1E33', edge: '#1A1512', thread: GOLD, pallu: '#1A1512' },
@@ -554,10 +564,18 @@ export function hintsFor(design: Design): Hints {
   return { ...craft.hints, sheen: yarn?.sheen ?? 0.4, sheer: yarn?.sheer ?? 0 }
 }
 
-/** Starting sarees shown first: one look per craft. */
+/** How a craft makes lettering of the customer's own. */
+export const techniqueFor = (craft: Craft): TextMark['technique'] => (craft.ownDrawing === 'embroidery' ? 'embroidered' : craft.ownDrawing)
+
+/** Embroidery suits every craft; lettering is woven or painted only where the craft does that. */
+export const canLetter = (craft: Craft, technique: TextMark['technique']): boolean => technique === 'embroidered' || technique === craft.ownDrawing
+
+/** Starting sarees shown first: one look per craft. Lettering the person already has is kept. */
 export function startFrom(craftId: string, design: Design): Design {
-  const next = craftOf(craftId).look(design)
-  return next.zari === 'none' || craftOf(craftId).zari ? next : { ...next, zari: 'none' }
+  const craft = craftOf(craftId)
+  const next = craft.look(design)
+  const texts = next.texts.map((t) => (canLetter(craft, t.technique) ? t : { ...t, technique: techniqueFor(craft) }))
+  return { ...next, texts, zari: craft.zari ? next.zari : 'none' }
 }
 
 export const usesZariShade = isZari

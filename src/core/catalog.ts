@@ -29,6 +29,8 @@ export type Craft = {
   ownDrawing: 'woven' | 'embroidery' | 'painted'
   ownDrawingNote: string
   zari: boolean
+  /** Metal thread is part of what it is, so this studio does not offer it without zari. */
+  zariRequired?: boolean
   /** Colours fixed by the tradition itself, e.g. the off-white ground of Kerala kasavu. */
   ground?: string[]
   /** Limits the customer should know. */
@@ -38,7 +40,15 @@ export type Craft = {
   look: (design: Design) => Design
 }
 
-export type FibreInfo = { id: string; name: string; about: string; sheen: number; sheer: number }
+export type FibreInfo = {
+  id: string
+  name: string
+  about: string
+  sheen: number
+  sheer: number
+  /** A weave made in silk or in synthetic yarn: its name alone does not say which. */
+  fibreOpen?: boolean
+}
 
 export const FIBRES: readonly FibreInfo[] = [
   { id: 'katan-silk', name: 'Katan silk', about: 'Tightly twisted mulberry silk. Smooth, firm and lustrous.', sheen: 0.85, sheer: 0 },
@@ -49,8 +59,8 @@ export const FIBRES: readonly FibreInfo[] = [
   { id: 'silk-cotton', name: 'Silk and cotton', about: 'A silk glow with the breathability of cotton.', sheen: 0.45, sheer: 0.1 },
   { id: 'fine-cotton', name: 'Fine cotton', about: 'Soft, light and made for warm days.', sheen: 0.1, sheer: 0.15 },
   { id: 'handloom-cotton', name: 'Handloom cotton', about: 'A sturdier cotton that softens with washing.', sheen: 0.08, sheer: 0 },
-  { id: 'georgette', name: 'Georgette', about: 'Fine twisted yarns with a fluid, grainy drape.', sheen: 0.25, sheer: 0.3 },
-  { id: 'chiffon', name: 'Chiffon', about: 'Very light and sheer, with a soft fall.', sheen: 0.2, sheer: 0.45 },
+  { id: 'georgette', name: 'Georgette', about: 'Fine twisted yarns with a fluid, grainy drape.', sheen: 0.25, sheer: 0.3, fibreOpen: true },
+  { id: 'chiffon', name: 'Chiffon', about: 'Very light and sheer, with a soft fall.', sheen: 0.2, sheer: 0.45, fibreOpen: true },
 ]
 
 export const fibre = (id: string): FibreInfo | undefined => FIBRES.find((f) => f.id === id)

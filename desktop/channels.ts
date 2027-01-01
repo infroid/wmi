@@ -5,6 +5,7 @@ export const CHANNEL = {
   toolListening: 'wmi:tool-listening',
   mcpStatus: 'wmi:mcp-status',
   mcpSetEnabled: 'wmi:mcp-set-enabled',
+  mcpNewKey: 'wmi:mcp-new-key',
   keyLoad: 'wmi:key-load',
   keySave: 'wmi:key-save',
   saveFile: 'wmi:save-file',

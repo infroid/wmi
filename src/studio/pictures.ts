@@ -35,6 +35,8 @@ export function regionFor(design: Design, part: Part | 'saree'): Rect {
 }
 
 const LONG_EDGE = 1100
+const AI_LONG_EDGE = 1200
+const IVORY = '#F3EDE2'
 
 const pictureOfCloth = (design: Design, region: Rect): string =>
   renderCloth(design, hintsFor(design), Math.min(9, LONG_EDGE / Math.max(region.w, region.h)), 'colour', region).toDataURL('image/png')
@@ -72,4 +74,24 @@ export async function pictureOf(design: Design, view: ViewTarget): Promise<strin
     }
   }
   return clothPicture(design, view)
+}
+
+/**
+ * A picture for an AI, which keeps every one it is shown and sends them again with each message: downscaled,
+ * and a JPEG, which has no see-through, so it is laid on ivory.
+ */
+export async function forAssistant(dataUrl: string): Promise<string> {
+  const image = new Image()
+  image.src = dataUrl
+  await image.decode()
+  const scale = Math.min(1, AI_LONG_EDGE / Math.max(image.width, image.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(image.width * scale)
+  canvas.height = Math.round(image.height * scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return dataUrl
+  ctx.fillStyle = IVORY
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.85)
 }

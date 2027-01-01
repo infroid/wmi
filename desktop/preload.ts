@@ -40,6 +40,7 @@ const bridge: DesktopBridge = {
   mcp: {
     status: () => ask(CHANNEL.mcpStatus),
     setEnabled: (enabled) => ask(CHANNEL.mcpSetEnabled, enabled),
+    newKey: () => ask(CHANNEL.mcpNewKey),
   },
   apiKey: {
     load: () => ask(CHANNEL.keyLoad),

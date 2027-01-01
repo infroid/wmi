@@ -249,6 +249,13 @@ async function main() {
   check('stdio bridge, started as McpStatus says, reaches the app', !viaStdio.isError && words(viaStdio).includes('"design"'), `${on.stdio.command} ${on.stdio.args.join(' ')}`)
   if (!packaged) await secondCopyExits()
 
+  const rekeyed = await page.evaluate(() => window.wmiDesktop.mcp.newKey())
+  check('a new key keeps the address', rekeyed.url === on.url && rekeyed.token !== on.token && !rekeyed.error, rekeyed.error ?? '')
+  const oldKey = await fetch(on.url, { method: 'POST', headers: { authorization: `Bearer ${on.token}` }, body: '{}' })
+  check('the old key is refused', oldKey.status === 401, String(oldKey.status))
+  const newKeyCall = await bridge.callTool({ name: 'get_design', arguments: {} })
+  check('the same bridge process picks up the new key', !newKeyCall.isError, words(newKeyCall).slice(0, 60))
+
   await running.app.close()
   const closed = await bridge.callTool({ name: 'get_design', arguments: {} })
   check('bridge says the app is closed', closed.isError && words(closed).includes('not open'), words(closed))
@@ -256,7 +263,7 @@ async function main() {
   running = await launch()
   await running.page.waitForTimeout(1000)
   const resumed = await running.page.evaluate(() => window.wmiDesktop.mcp.status())
-  check('AI control comes back with the same address and token', resumed.url === on.url && resumed.token === on.token)
+  check('AI control comes back with the same address and token', resumed.url === on.url && resumed.token === rekeyed.token)
   const again = await bridge.callTool({ name: 'get_design', arguments: {} })
   check('the same bridge process works after a restart', !again.isError)
 

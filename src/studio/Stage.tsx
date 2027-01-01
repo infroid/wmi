@@ -75,14 +75,14 @@ function Strip({ design, part, onPick }: { design: Design; part: Part | 'saree';
   }, [design])
   const mark = part === 'saree' || part === 'fit' || part === 'cloth' || part === 'finish' ? null : regionFor(design, part)
   const percent = (v: number, of: number) => `${(v / of) * 100}%`
+  // A map for pointing at. It is not a control: the part tabs do the same from the keyboard and screen readers.
   return (
-    <button
-      type="button" className="st-strip" aria-label="The whole saree. Choose a place on it to edit."
+    <div
+      className="st-strip" aria-hidden="true"
       onClick={(e) => {
         const box = e.currentTarget.getBoundingClientRect()
-        const keyboard = e.detail === 0
-        const x = keyboard ? layout.length / 2 : ((e.clientX - box.left) / box.width) * layout.length
-        const y = keyboard ? layout.width / 2 : ((e.clientY - box.top) / box.height) * layout.width
+        const x = ((e.clientX - box.left) / box.width) * layout.length
+        const y = ((e.clientY - box.top) / box.height) * layout.width
         const picked = partAt(design, x, y, (10 / box.height) * layout.width)
         if (picked) onPick(picked)
       }}
@@ -91,7 +91,7 @@ function Strip({ design, part, onPick }: { design: Design; part: Part | 'saree';
       {mark && (
         <i style={{ left: percent(mark.x, layout.length), width: percent(mark.w, layout.length), top: percent(mark.y, layout.width), height: percent(mark.h, layout.width) }} />
       )}
-    </button>
+    </div>
   )
 }
 

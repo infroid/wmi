@@ -11,6 +11,14 @@ import { MotifGlyph } from './MotifGlyph'
 
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, '')
 
+function zariWords(craft: Craft): string {
+  if (!craft.zari) return 'Not offered here with zari'
+  return craft.zariRequired ? 'Pure, imitation or metallic' : 'Pure, imitation, metallic or none'
+}
+
+/** Whether the studio lets this craft set motifs in its body; without that its motif list has no use to show. */
+const placesMotifs = (craft: Craft) => craft.patterns.some((p) => p === 'butis' || p === 'jaal')
+
 function personalise(craft: Craft): [string, string][] {
   const ground = craft.ground?.map((hex) => colourName(hex).toLowerCase())
   return [
@@ -18,7 +26,7 @@ function personalise(craft: Craft): [string, string][] {
     ['Body', sentence(craft.patterns.map((p) => PATTERN_WORDS[p]))],
     ['Borders', sentence(craft.borders.map((b) => BORDER_WORDS[b]))],
     ['Pallu bands', sentence(craft.pallu.map((k) => BAND_WORDS[k]))],
-    ['Zari', craft.zari ? 'Pure, imitation, metallic or none' : 'Made without zari'],
+    ['Zari', zariWords(craft)],
     ...(ground ? ([['Ground', `Stays within ${ground.join(', ')}`]] as [string, string][]) : []),
     ['Your own drawing or name', craft.ownDrawingNote],
   ]
@@ -31,7 +39,7 @@ function CraftFacts({ craft }: { craft: Craft }) {
       {craft.gi && (
         <p className="craft-gi">
           GI name: <strong>{craft.gi}</strong>. It goes on a finished saree only when its maker is a registered
-          authorised user. Ask for that confirmation before you accept.
+          authorised user.
         </p>
       )}
       <ul className="craft-limits">
@@ -45,7 +53,7 @@ function CraftFacts({ craft }: { craft: Craft }) {
           <span key={source.url}>
             {i > 0 && '; '}
             <a href={source.url} target="_blank" rel="noreferrer">
-              {source.claim.split(';')[0]} ({host(source.url)})
+              {source.claim} ({host(source.url)})
             </a>
           </span>
         ))}
@@ -73,11 +81,13 @@ export function CraftRow({ craft, open }: { craft: Craft; open: boolean }) {
         <CraftFacts craft={craft} />
         <div className="craft-choose">
           <Choices rows={personalise(craft)} />
-          <div className="glyphs" aria-label={`Motifs ${craft.name} is known for`}>
-            {craft.motifs.map((id) => (
-              <MotifGlyph key={id} id={id} />
-            ))}
-          </div>
+          {placesMotifs(craft) && (
+            <div className="glyphs" aria-label={`Motifs the studio suggests for ${craft.name}`}>
+              {craft.motifs.map((id) => (
+                <MotifGlyph key={id} id={id} />
+              ))}
+            </div>
+          )}
         </div>
         <div className="craft-cloth">
           <Swatch design={design} area={end} label={`The pallu of a ${craft.name} starting look`} />

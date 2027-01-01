@@ -35,7 +35,7 @@ export function MotifPlate() {
     <Plate part={PLATES.motif}>
       <p className="plate-lede">
         Draw on a loom graph, square by square, and watch it repeat. Try it here; draw the real one in the studio, on
-        a graph of 8 to 48 squares a side.
+        a graph of 16 to 48 squares a side.
       </p>
       <div className="naksha" style={COLOURS}>
         <div>

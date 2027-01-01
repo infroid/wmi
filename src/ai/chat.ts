@@ -1,7 +1,8 @@
 /** What the panel shows. It lives outside React, so closing a panel or a sheet loses nothing. */
 import type { Step } from '../core/history'
+import type { Design } from '../core/design'
 import type { Session } from '../core/session'
-import { describe } from '../core/spec'
+import { describe, differences } from '../core/spec'
 import { CLAUDE, Conversation, MAX_STEPS, type Client, type LoopEvent, type ModelId, type Outcome } from './conversation'
 import { explain } from './errors'
 import { shrink } from './picture'
@@ -46,10 +47,18 @@ const ENDINGS: Partial<Record<Outcome, string>> = {
   'step-limit': `Paused after ${MAX_STEPS} steps. Say "carry on" to continue.`,
 }
 
-/** A refused change is reported to Claude; the person sees why, addressed to them where it is about their lock. */
+/** What the studio tells Claude when the person is busy, in words meant for the person. */
+const BUSY: [RegExp, string][] = [
+  [/^Nothing was changed: the person has the review open\./, 'Nothing was changed while your review was open.'],
+  [/^The review was not opened: the person is drawing/, 'The review was not opened while you were drawing a motif.'],
+]
+
+/** A refused change is reported to Claude; the person sees why, addressed to them where it is about them. */
 function refusal(why: string): string {
-  const locked = /^The person has locked: ([^.]+)\./.exec(why)?.[1]
-  return locked ? `Left as it is, because you have locked it: ${locked}.` : `Claude was told: ${why}`
+  const busy = BUSY.find(([told]) => told.test(why))
+  if (busy) return busy[1]
+  const [, locked, follows = ''] = /^The person has locked: ([^.]+)\.( The blouse follows the lower border\.)?/.exec(why) ?? []
+  return locked ? `Left as it is, because you have locked it: ${locked}.${follows}` : `Claude was told: ${why}`
 }
 
 export class Chat {
@@ -60,6 +69,8 @@ export class Chat {
   private listeners = new Set<() => void>()
   private state = EMPTY
   private lastId = 0
+  /** The design as it stood before the call now running. */
+  private before: Design | null = null
 
   constructor(session: Session, prepareImage?: (dataUrl: string) => Promise<string>) {
     this.session = session
@@ -133,8 +144,10 @@ export class Chat {
   private receive = (event: LoopEvent): void => {
     if (event.type === 'text') this.write(event.delta)
     else if (event.type === 'retry') this.dropReply()
-    else if (event.type === 'tool') this.set({ status: DOING[event.name] ?? `Changing: ${event.title}` })
-    else this.report(event)
+    else if (event.type === 'tool') {
+      this.before = this.session.design
+      this.set({ status: DOING[event.name] ?? `Changing: ${event.title}` })
+    } else this.report(event)
   }
 
   private write(delta: string): void {
@@ -157,7 +170,9 @@ export class Chat {
       this.add({ kind: 'change', title: 'The review is open', lines: ['Nothing has been sent. Check it, then send it yourself.'] })
     } else if (step || reply.changes?.length) {
       const title = reply.message.split('. ')[0]
-      this.add({ kind: 'change', title, lines: (reply.changes ?? []).map(describe) })
+      // The reply is worded for Claude, which is not shown measurements; the person is.
+      const changes = this.before ? differences(this.before, this.session.design) : (reply.changes ?? [])
+      this.add({ kind: 'change', title, lines: changes.map(describe) })
     }
     if (step) this.set({ turn: new Set([...this.state.turn, step]) })
   }

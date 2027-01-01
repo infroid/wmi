@@ -31,8 +31,8 @@ export function Hero() {
         </div>
         <div className="hero-side">
           <p>
-            Choose the craft, the yarn and the zari. Set each band of the pallu, add a name, plan the blouse. The
-            atelier confirms what can be made, the price and the time.
+            Choose the craft, the yarn and the zari. Set each band of the pallu, add a name, plan the blouse. Watch
+            the cloth change, then read every choice in words.
           </p>
           <p className="actions">
             <a className="btn btn-primary btn-large" href={studioLink()}>

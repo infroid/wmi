@@ -37,7 +37,7 @@ export const PETTICOATS = list(
   ['none', 'No petticoat'], ['six-panel', 'Six panel'], ['eight-panel', 'Eight panel'], ['fish-cut', 'Fish cut'], ['shaping', 'Shaping skirt'],
 )
 export const ZARI_OPTIONS: readonly Option[] = [
-  { id: 'pure', name: 'Pure zari', about: 'Silver wire on a silk core, often gold-plated. Ask for its test certificate.' },
+  { id: 'pure', name: 'Pure zari', about: 'Silver wire on a silk core, often gold-plated.' },
   { id: 'imitation', name: 'Imitation zari', about: 'Plated copper wire. Lighter on the budget and the shoulder.' },
   { id: 'metallic', name: 'Metallic yarn', about: 'A metallic film thread. Bright and very light.' },
   { id: 'none', name: 'No zari', about: 'Every gold or silver tone is dyed yarn.' },

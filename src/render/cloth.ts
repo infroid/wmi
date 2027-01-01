@@ -567,6 +567,36 @@ export function textSpot(layout: Layout, mark: TextMark): { x: number; y: number
   }
 }
 
+/* A mark's type size, in letter heights, and the room its panel adds at both ends, in type sizes. */
+const TYPE = 1.4
+const PANEL = 0.6
+
+const fontFor = (text: string, px: number) => `${px}px ${/[\u0900-\u097F]/.test(text) ? FONTS.devanagari : FONTS.latin}`
+
+/** Text width in type sizes, measured with the face it is painted in. */
+function widthInEms(text: string): number {
+  const probe = context(surface(4, 4))
+  probe.font = fontFor(text, 100)
+  return probe.measureText(text).width / 100
+}
+
+/** The longest mark each place holds, along the line of the lettering. */
+function roomFor(layout: Layout, placement: TextMark['placement'], at: { x: number; y: number }): number {
+  const { pallu, body, blouse } = layout
+  if (placement === 'pallu-end') return pallu.h
+  if (placement === 'pallu-corner') return 2 * Math.min(at.y - pallu.y, pallu.y + pallu.h - at.y)
+  if (placement === 'inner-end') return 2 * (at.x - body.x)
+  return blouse?.w ?? 0
+}
+
+/** How long a mark is on the cloth, panel and all, and how much its place holds. Null if it is not drawn. */
+export function letteringFit(design: Design, mark: TextMark, measure = widthInEms): { needsCm: number; roomCm: number } | null {
+  const layout = layoutOf(design)
+  const at = textSpot(layout, mark)
+  if (!at) return null
+  return { needsCm: (measure(mark.text) + PANEL) * mark.heightCm * TYPE, roomCm: roomFor(layout, mark.placement, at) }
+}
+
 /** A plain panel behind lettering, so a name stays readable over brocade. */
 function cartouche(job: Job, mark: TextMark, w: number, h: number): void {
   const { pallu, blouse, body } = job.design
@@ -584,12 +614,9 @@ function cartouche(job: Job, mark: TextMark, w: number, h: number): void {
 function paintText(job: Job, mark: TextMark): void {
   const at = textSpot(job.layout, mark)
   if (!at) return
-  const px = Math.max(10, Math.min(900, Math.round(mark.heightCm * job.view.pxPerCm * 1.4)))
-  const devanagari = /[\u0900-\u097F]/.test(mark.text)
-  const font = `${px}px ${devanagari ? FONTS.devanagari : FONTS.latin}`
-  const probe = context(surface(4, 4))
-  probe.font = font
-  const w = Math.ceil(probe.measureText(mark.text).width + px * 0.6)
+  const px = Math.max(10, Math.min(900, Math.round(mark.heightCm * job.view.pxPerCm * TYPE)))
+  const font = fontFor(mark.text, px)
+  const w = Math.ceil((widthInEms(mark.text) + PANEL) * px)
   const h = Math.ceil(px * 1.7)
   const out = surface(w, h)
   const ctx = context(out)
@@ -604,7 +631,7 @@ function paintText(job: Job, mark: TextMark): void {
     ctx.lineWidth = Math.max(1, px * 0.025)
     ctx.strokeText(mark.text, w / 2, h / 2)
   }
-  const cm = (mark.heightCm * 1.4) / px
+  const cm = (mark.heightCm * TYPE) / px
   const main = job.ctx
   main.save()
   main.translate(at.x, at.y)
@@ -612,7 +639,7 @@ function paintText(job: Job, mark: TextMark): void {
   cartouche(job, mark, w * cm, h * cm)
   if (mark.technique === 'woven') {
     // Woven lettering steps along the graph, thread by thread.
-    const cells = Math.max(12, Math.round(mark.heightCm * 1.4 * job.hints.threadsPerCm))
+    const cells = Math.max(12, Math.round(mark.heightCm * TYPE * job.hints.threadsPerCm))
     const graph = surface(Math.max(1, Math.round((w * cells) / h)), cells)
     context(graph).drawImage(out, 0, 0, graph.width, graph.height)
     main.imageSmoothingEnabled = false

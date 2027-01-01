@@ -4,24 +4,23 @@ import { OrderSheet } from './OrderSheet'
 // The studio reads the same build setting: without an intake service it saves a file and sends nothing.
 const ONLINE = Boolean(import.meta.env.VITE_ORDER_ENDPOINT)
 
-const SEND = ONLINE
-  ? ['You send it to the atelier', 'You read the review and send it yourself. Nothing is sent for you.']
-  : ['You send it to the atelier', 'Online sending is not open yet. For now the studio saves your commission file: the design, its pictures and every choice in words.']
+const LAST_STEP = ONLINE
+  ? ['You send it to the atelier', 'You send it yourself, from the review.']
+  : ['Ordering is not open yet', 'There is nowhere to send your file so far, and no price or delivery time is given here.']
 
 const STEPS = [
-  ['You design it', 'In the studio, one decision at a time. It keeps to what your craft can make and marks what needs the atelier.'],
-  SEND,
-  ['The atelier confirms', 'What can be made, the price and the time, for your saree and no other.'],
-  ['You decide', 'Work starts only once you accept the price and time.'],
-  ['It is made and delivered', 'Your saree is made to your design and sent to you.'],
+  ['You design it', 'In the studio, one decision at a time. It offers the yarns, patterns and borders listed for your craft.'],
+  ['You read it over', 'The review shows the cloth end to end, writes out every choice and marks what still needs checking.'],
+  ['You save it', 'One file holds the design, its pictures and every choice in words.'],
+  LAST_STEP,
 ]
 
 export function Order() {
   return (
     <section className="chapter order" id="order" aria-labelledby="order-title">
       <header className="wrap chapter-head">
-        <h2 id="order-title">From your screen to your wardrobe.</h2>
-        <p>Made to order, in five steps. Nothing is made until you say yes.</p>
+        <h2 id="order-title">From first choice to full design.</h2>
+        <p>Yours to design, read over and keep. Nothing is sent for you.</p>
       </header>
       <div className="wrap order-layout">
         <div>

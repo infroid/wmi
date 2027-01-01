@@ -1,9 +1,11 @@
 /** Draw a motif as a loom graph: one square is one step of the weave or one stitch group. */
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Design } from '../core/design'
 import { CUSTOM_INKS, MOTIFS } from '../core/motifs'
+import { desktop } from '../shared/bridge'
 import { Segmented, Select, Toggle } from './controls'
 import { Dialog } from './Dialog'
+import { blank, resample } from './graph'
 import type { Act } from './panels/types'
 
 const SIZES = [16, 24, 32, 48]
@@ -11,8 +13,7 @@ const INKS = [
   { id: 'm', name: 'Motif' }, { id: 'a', name: 'Accent' }, { id: 'z', name: 'Zari' }, { id: '.', name: 'Erase' },
 ]
 const CELL = 12
-
-const blank = (size: number) => Array.from({ length: size }, () => '.'.repeat(size))
+const MOST = 8 // own motifs on one saree
 
 /** Turn a library motif into a graph to start from. */
 function traced(id: string, size: number): string[] {
@@ -62,18 +63,40 @@ function paintGraph(canvas: HTMLCanvasElement, rows: string[], design: Design, c
 }
 
 function useGraph(initial: string[]) {
-  const [rows, setRows] = useState(initial)
+  // `drawn` is the graph as last painted. Other sizes are read from it, so 24 to 32 and back loses nothing.
+  const [drawn, setDrawn] = useState(initial)
+  const [size, setSize] = useState(initial.length)
+  const rows = useMemo(() => resample(drawn, size), [drawn, size])
+  const [painted, setPainted] = useState(false)
   const [mirrorX, setMirrorX] = useState(true)
   const [mirrorY, setMirrorY] = useState(false)
-  const paint = (x: number, y: number, ink: string) =>
-    setRows((current) => {
-      const size = current.length
-      if (x < 0 || y < 0 || x >= size || y >= size) return current
-      const next = current.map((r) => [...r])
+  const paint = (x: number, y: number, ink: string) => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return
+    setPainted(true)
+    setDrawn((current) => {
+      const next = resample(current, size).map((r) => [...r])
       for (const py of mirrorY ? [y, size - 1 - y] : [y]) for (const px of mirrorX ? [x, size - 1 - x] : [x]) next[py][px] = ink
       return next.map((r) => r.join(''))
     })
-  return { rows, setRows, paint, mirrorX, setMirrorX, mirrorY, setMirrorY }
+  }
+  /** Start again from another graph, which holds nothing drawn by hand yet. */
+  const load = (next: string[]) => {
+    setDrawn(next)
+    setSize(next.length)
+    setPainted(false)
+  }
+  return { rows, size, setSize, load, paint, painted, mirrorX, setMirrorX, mirrorY, setMirrorY }
+}
+
+/** A reload or a closed tab would take the drawing with it, so the browser asks first. */
+function useHoldPage(hold: boolean) {
+  useEffect(() => {
+    // The desktop window has no such question to show: holding it would just stop it closing.
+    if (!hold || desktop()) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [hold])
 }
 
 function Graph({ design, rows, onPaint }: { design: Design; rows: string[]; onPaint: (x: number, y: number) => void }) {
@@ -111,44 +134,80 @@ function Graph({ design, rows, onPaint }: { design: Design; rows: string[]; onPa
   )
 }
 
-export function MotifAtelier({ design, editing, act, onClose }: { design: Design; editing?: string; act: Act; onClose: () => void }) {
+type Graphs = ReturnType<typeof useGraph>
+
+/** Where to start and how fine to draw. Neither throws away work by itself. */
+function Source({ graph }: { graph: Graphs }) {
+  const [from, setFrom] = useState('')
+  const start = (id: string) => {
+    if (graph.painted && !window.confirm('Replace what you have drawn?')) return
+    setFrom(id)
+    graph.load(id ? traced(id, graph.size) : blank(graph.size))
+  }
+  const resize = (size: number) => {
+    // A library motif not yet drawn on is traced afresh, which is sharper than scaling it.
+    if (from && !graph.painted) graph.load(traced(from, size))
+    else graph.setSize(size)
+  }
+  const sizes = [...new Set([...SIZES, graph.size])].sort((a, b) => a - b)
+  return (
+    <>
+      <Select
+        label="Start from" value={from} onChange={start}
+        options={[{ id: '', name: 'Blank graph' }, ...MOTIFS.map((m) => ({ id: m.id, name: m.name }))]}
+      />
+      <Select
+        label="Graph size" value={String(graph.size)} options={sizes.map((s) => ({ id: String(s), name: `${s} × ${s}` }))}
+        onChange={(next) => resize(Number(next))}
+      />
+    </>
+  )
+}
+
+export function MotifAtelier({ design, editing, act, onSaved, onClose }: {
+  design: Design
+  editing?: string
+  act: Act
+  /** Told once the motif is on the saree, with its id. */
+  onSaved: (id: string, name: string) => void
+  onClose: () => void
+}) {
   const existing = design.motifs.find((m) => m.id === editing)
   const graph = useGraph(existing?.rows ?? blank(24))
   const [name, setName] = useState(existing?.name ?? 'Our motif')
   const [ink, setInk] = useState('m')
-  const [from, setFrom] = useState('')
-  const size = graph.rows.length
+  const [done, setDone] = useState(false)
+  const [refused, setRefused] = useState('')
+  useHoldPage(graph.painted && !done)
   const empty = !graph.rows.some((r) => /[maz]/.test(r))
-  const save = () => {
-    act('draw_motif', { name: name.trim() || 'Our motif', rows: graph.rows, ...(existing ? { id: existing.id } : {}) })
-    onClose()
+  const full = !existing && design.motifs.length >= MOST
+  const save = async () => {
+    const motif = name.trim() || 'Our motif'
+    const reply = await act('draw_motif', { name: motif, rows: graph.rows, ...(existing ? { id: existing.id } : {}) })
+    if (!reply.ok) return setRefused(reply.message)
+    const added = reply.changes?.find((c) => c.from === null && c.key.startsWith('motif-'))
+    const id = existing?.id ?? added?.key.slice('motif-'.length)
+    if (id) onSaved(id, motif)
+    setDone(true)
   }
+  const mayClose = () => !graph.painted || window.confirm('Discard this drawing? It has not been saved.')
   return (
-    <Dialog title="Draw your own motif" onClose={onClose}>
+    <Dialog title="Draw your own motif" done={done} mayClose={mayClose} onClose={onClose}>
       <div className="st-atelier">
         <Graph design={design} rows={graph.rows} onPaint={(x, y) => graph.paint(x, y, ink)} />
         <div className="st-atelier-side">
           <Segmented label="Ink" options={INKS} value={ink} onChange={setInk} />
           <Toggle label="Mirror left and right" checked={graph.mirrorX} onChange={graph.setMirrorX} />
           <Toggle label="Mirror top and bottom" checked={graph.mirrorY} onChange={graph.setMirrorY} />
-          <Select
-            label="Start from" value={from}
-            options={[{ id: '', name: 'Blank graph' }, ...MOTIFS.map((m) => ({ id: m.id, name: m.name }))]}
-            onChange={(id) => {
-              setFrom(id)
-              graph.setRows(id ? traced(id, size) : blank(size))
-            }}
-          />
-          <Select
-            label="Graph size" value={String(size)} options={SIZES.map((s) => ({ id: String(s), name: `${s} × ${s}` }))}
-            onChange={(next) => graph.setRows(from ? traced(from, Number(next)) : blank(Number(next)))}
-          />
+          <Source graph={graph} />
           <label className="st-input">
             <span>Name</span>
             <input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} />
           </label>
-          <button type="button" className="btn btn-primary" disabled={empty} onClick={save}>Save motif</button>
-          <p className="st-note">The atelier checks that this graph can be made before it quotes a price.</p>
+          <button type="button" className="btn btn-primary" disabled={empty || full} onClick={save}>Save motif</button>
+          {full && <p className="st-alert">A saree keeps up to {MOST} own motifs. Delete one under Names, then draw this one.</p>}
+          {refused && <p className="st-alert" role="alert">{refused}</p>}
+          <p className="st-note">Whether this graph can be made is still to be checked.</p>
         </div>
       </div>
     </Dialog>

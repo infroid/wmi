@@ -41,6 +41,7 @@ export function registerIpc({ studio, link, ai, keys }: Parts): void {
   on(CHANNEL.toolReply, (_event, id, reply) => link.reply(id, reply))
   handle(CHANNEL.mcpStatus, () => ai.status())
   handle(CHANNEL.mcpSetEnabled, (enabled) => ai.setEnabled(enabled === true))
+  handle(CHANNEL.mcpNewKey, () => ai.newKey())
   handle(CHANNEL.keyLoad, () => keys.load())
   handle(CHANNEL.keySave, (key) => keys.save(key))
   handle(CHANNEL.saveFile, (name, data) => saveFile(studio()!, name, data))

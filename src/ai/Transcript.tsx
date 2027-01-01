@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ChatState, Entry } from './chat'
+import { WHAT_IS_SENT } from './conversation'
 
 const EXAMPLES = [
   'Make it a deep green saree with gold motifs',
@@ -85,6 +86,7 @@ function Welcome({ onExample }: { onExample(text: string): void }) {
         ))}
       </ul>
       <p className="as-fine">Lock a part in the studio and Claude will leave it as it is.</p>
+      <p className="as-fine">{WHAT_IS_SENT}</p>
     </div>
   )
 }

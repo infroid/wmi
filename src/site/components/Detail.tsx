@@ -11,8 +11,8 @@ export function Detail() {
       <header className="wrap chapter-head">
         <h2 id="detail-title">Decide it down to the thread.</h2>
         <p>
-          A saree is many decisions. The studio lets you make each one, and says so when a choice needs the
-          atelier&rsquo;s word.
+          A saree is many decisions. The studio lets you make each one, and marks the choices that still need
+          checking.
         </p>
       </header>
       <div className="wrap detail-layout">

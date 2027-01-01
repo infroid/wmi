@@ -88,5 +88,4 @@ export const orderSample: Design = {
   ...palluSample,
   texts: [mark('t1', 'अनन्या', 'pallu-end', 4), mark('t2', '14 · 11 · 2027', 'blouse-back', 2.5)],
   blouse: { ...palluSample.blouse, make: 'stitched' },
-  fit: { ...palluSample.fit, method: 'sample-blouse' },
 }

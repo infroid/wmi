@@ -4,18 +4,17 @@ import { drapeShown } from '../../render/drape-shown'
 import { Group, Segmented } from '../controls'
 import type { PanelProps } from './types'
 
-const METHODS = [
-  { id: 'later', name: 'Decide later' }, { id: 'measurements', name: 'Measurements' },
-  { id: 'video', name: 'Video fitting' }, { id: 'sample-blouse', name: 'Send a blouse' },
-]
+const METHODS = [{ id: 'later', name: 'Decide later' }, { id: 'measurements', name: 'Measurements' }]
 
 function MeasureInput({ measure, value, act }: { measure: Measure; value: number | undefined; act: PanelProps['act'] }) {
   const [typed, setTyped] = useState<string | null>(null)
-  const number = Number(typed)
-  const wrong = typed !== null && typed !== '' && !(number >= measure.min && number <= measure.max)
+  // The range is checked when the number is finished, not while "1" is still on its way to "162".
+  const [wrong, setWrong] = useState(false)
   const commit = () => {
-    if (typed === null || wrong) return
-    act('set_fit', { measurements: { [measure.id]: typed === '' ? 0 : number } })
+    if (typed === null) return
+    const number = Number(typed)
+    if (typed !== '' && !(number >= measure.min && number <= measure.max)) return setWrong(true)
+    if (typed !== '' || value !== undefined) act('set_fit', { measurements: { [measure.id]: number } })
     setTyped(null)
   }
   return (
@@ -26,7 +25,11 @@ function MeasureInput({ measure, value, act }: { measure: Measure; value: number
       </span>
       <input
         type="number" inputMode="decimal" min={measure.min} max={measure.max} step="0.5" value={typed ?? value ?? ''}
-        aria-invalid={wrong} onChange={(e) => setTyped(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()}
+        aria-invalid={wrong} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()}
+        onChange={(e) => {
+          setTyped(e.target.value)
+          setWrong(false)
+        }}
       />
       <i>cm</i>
       {wrong && <em role="alert">Expected {measure.min} to {measure.max} cm.</em>}
@@ -34,9 +37,24 @@ function MeasureInput({ measure, value, act }: { measure: Measure; value: number
   )
 }
 
-export function FitPanel({ design, act }: PanelProps) {
+function Measurements({ design, act }: PanelProps) {
   const { fit, blouse, finishing } = design
   const needed = measuresFor(blouse.make === 'stitched', blouse.sleeve === 'sleeveless', finishing.petticoat !== 'none', finishing.preStitched)
+  if (!needed.length) return <p className="st-note">Nothing to measure: choose a stitched blouse, a petticoat or pre-stitched pleats to add them.</p>
+  const valueOf = (id: string) => fit.measurements[id] ?? (id === 'height' ? (fit.heightCm ?? undefined) : undefined)
+  const filled = needed.filter((m) => valueOf(m.id) !== undefined).length
+  return (
+    <Group label="Measurements" hint={`${filled} of ${needed.length} filled`}>
+      <p className="st-note">In centimetres, only what this order needs.</p>
+      {needed.map((m) => (
+        <MeasureInput key={m.id} measure={m} value={valueOf(m.id)} act={act} />
+      ))}
+    </Group>
+  )
+}
+
+export function FitPanel({ design, act }: PanelProps) {
+  const { fit } = design
   const shown = drapeShown(fit.drape)
   return (
     <>
@@ -48,15 +66,11 @@ export function FitPanel({ design, act }: PanelProps) {
       <Group label="How we take your fit">
         <Segmented label="Fit from" options={METHODS} value={fit.method} onChange={(method) => act('set_fit', { method })} />
       </Group>
-      {fit.method === 'measurements' && needed.length === 0 && <p className="st-note">Nothing to measure: choose a stitched blouse, a petticoat or pre-stitched pleats to add them.</p>}
-      {fit.method === 'measurements' && needed.length > 0 && (
-        <Group label="Measurements" hint="In centimetres, only what this order needs">
-          {needed.map((m) => (
-            <MeasureInput key={m.id} measure={m} value={fit.measurements[m.id]} act={act} />
-          ))}
-        </Group>
-      )}
-      <p className="st-note">Measurements stay on this device until you send your order. They are never put in shared links.</p>
+      {fit.method === 'measurements' && <Measurements design={design} act={act} />}
+      <p className="st-note">
+        Measurements are kept on this device and go into your commission file, never into a shared link. The Assistant or a connected AI
+        app is told which ones are filled in, not their values.
+      </p>
     </>
   )
 }

@@ -67,23 +67,33 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
   )
 }
 
-export function Range({ label, value, min, max, step = 1, unit = 'cm', onChange }: {
+export function Range({ label, value, reading = value, min, max, step = 1, unit = 'cm', onChange }: {
   label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (next: number) => void
+  /** What is shown, where the cloth draws something other than the slider's own value. */
+  reading?: number
 }) {
+  const shown = `${Number(reading.toFixed(1))} ${unit}`
   return (
+    // Not an <output>: a label names its first labelable child, and that has to be the slider.
     <label className="st-range">
       <span>
         {label}
-        <output>{Number(value.toFixed(1))} {unit}</output>
+        <span className="st-reading">{shown}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input
+        type="range" aria-label={label} aria-valuetext={shown} min={min} max={max} step={step} value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
     </label>
   )
 }
 
 const FAMILIES: Family[] = ['Zari', 'Reds', 'Pinks', 'Yellows', 'Greens', 'Blues', 'Purples', 'Neutrals', 'Earths']
 
-function ShadeCard({ value, allowed, onPick }: { value: Hex; allowed?: string[]; onPick: (hex: Hex) => void }) {
+/** `mergeKey` comes with a colour from the native picker, which sends one for every step of a drag. */
+type Pick = (hex: Hex, mergeKey?: string) => void
+
+function ShadeCard({ value, allowed, mergeKey, onPick }: { value: Hex; allowed?: string[]; mergeKey: string; onPick: Pick }) {
   const [typed, setTyped] = useState('')
   const dyes = allowed ? DYES.filter((d) => allowed.includes(d.hex.toUpperCase())) : DYES
   const custom = toHex(typed)
@@ -117,7 +127,10 @@ function ShadeCard({ value, allowed, onPick }: { value: Hex; allowed?: string[];
             if (custom) onPick(custom)
           }}
         >
-          <input type="color" aria-label="Mix a colour to match" value={value.toLowerCase()} onChange={(e) => onPick(e.target.value.toUpperCase())} />
+          <input
+            type="color" aria-label="Mix a colour to match" value={value.toLowerCase()}
+            onChange={(e) => onPick(e.target.value.toUpperCase(), mergeKey)}
+          />
           <input type="text" aria-label="Colour code to match" placeholder="#6B1E33" value={typed} onChange={(e) => setTyped(e.target.value)} />
           <button type="submit" className="btn" disabled={!custom}>Ask for this shade</button>
         </form>
@@ -127,8 +140,9 @@ function ShadeCard({ value, allowed, onPick }: { value: Hex; allowed?: string[];
 }
 
 /** A colour row that opens the dye shade card in place. */
-export function Colour({ label, value, allowed, onChange }: { label: string; value: Hex; allowed?: string[]; onChange: (hex: Hex) => void }) {
+export function Colour({ label, value, allowed, onChange }: { label: string; value: Hex; allowed?: string[]; onChange: Pick }) {
   const [open, setOpen] = useState(false)
+  const mergeKey = `colour${useId()}`
   const name = colourName(value)
   return (
     <div className="st-colour">
@@ -140,12 +154,25 @@ export function Colour({ label, value, allowed, onChange }: { label: string; val
         </span>
         <b aria-hidden="true">{open ? '−' : '+'}</b>
       </button>
-      {open && <ShadeCard value={value} allowed={allowed} onPick={onChange} />}
+      {open && <ShadeCard value={value} allowed={allowed} mergeKey={mergeKey} onPick={onChange} />}
     </div>
   )
 }
 
 /* ---------- pictures as choices ---------- */
+
+/** Keeps the chosen tile in sight inside its own scrolling grid, without moving anything else. */
+function useShowChosen(value: string) {
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const grid = list.current
+    const tile = grid?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!grid || !tile) return
+    const outOfSight = tile.offsetTop < grid.scrollTop || tile.offsetTop + tile.offsetHeight > grid.scrollTop + grid.clientHeight
+    if (outOfSight) grid.scrollTop = tile.offsetTop
+  }, [value])
+  return list
+}
 
 function MotifMark({ design, id, colours }: { design: Design; id: string; colours: Record<Ink | 'zari', string> }) {
   const library = MOTIFS.find((m) => m.id === id)
@@ -186,8 +213,9 @@ export function MotifPicker({ design, value, usual, ground, ink, accent, none, o
   const own = design.motifs.map((m) => ({ id: `custom:${m.id}`, name: m.name }))
   const ordered = [...MOTIFS].sort((a, b) => Number(usual.includes(b.id)) - Number(usual.includes(a.id)))
   const colours = { motif: ink, accent, ground, zari: '#D2A862' }
+  const list = useShowChosen(value)
   return (
-    <div className="st-tiles st-motifs">
+    <div className="st-tiles st-motifs" ref={list}>
       {none && (
         <button type="button" aria-pressed={value === 'none'} onClick={() => onChange('none')}>
           <i style={{ backgroundColor: ground }} />

@@ -253,7 +253,7 @@ function trims(design: Design): Group {
   if (blouse.latkan) {
     const drop = tied ? 20 : Math.max(...neckOf(blouse.backNeck).map((p) => p[1])) + 1
     const ties = [-1.3, 1.3].map((x) => onPanel([x, drop], true, OFF + 1))
-    group.add(tassels(ties, 'kuchu', 6.5, blouse.pipingColour))
+    group.add(tassels(ties, 'kuchu', 6.5, blouse.pipingColour, design.zari !== 'none'))
   }
   return group
 }

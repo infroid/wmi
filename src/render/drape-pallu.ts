@@ -211,7 +211,7 @@ export function buildPallu(design: Design, variant: Shown, cloth: Material): Gro
       const p = points[ROWS - 1][Math.round(((k + 0.5) / count) * (COLS - 1))]
       return new Vector3(p.x, p.y, p.z)
     })
-    group.add(tassels(hem, finishing.tassels, finishing.tasselLengthCm, finishing.tasselColour))
+    group.add(tassels(hem, finishing.tassels, finishing.tasselLengthCm, finishing.tasselColour, design.zari !== 'none'))
   }
   return group
 }

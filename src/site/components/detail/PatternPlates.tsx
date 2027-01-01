@@ -11,8 +11,8 @@ export function BodyPlate() {
   return (
     <Plate part={PLATES.body}>
       <p className="plate-lede">
-        The field of the saree: plain, patterned or striped, within what the craft can make. Size each motif from 0.8
-        to 20 cm, space it, and set it in a grid, half-drop, brick, scatter or diagonal, mirrored if you like.
+        The field of the saree: plain, patterned or striped, as offered for your craft. Size each motif from 0.8 to 20
+        cm, space it, and set it in a grid, half-drop, brick, scatter or diagonal, mirrored if you like.
       </p>
       <ul className="samples">
         {BODY_SAMPLES.map((sample) => (
@@ -85,8 +85,8 @@ export function PalluPlate() {
             ))}
           </ol>
           <p className="plate-note">
-            Up to 12 bands on a pallu of 30 to 120 cm: {Object.values(BAND_WORDS).join(', ')}, as the craft allows. Add
-            a corner motif if you wish.
+            Up to 12 bands on a pallu of 30 to 120 cm: {Object.values(BAND_WORDS).join(', ')}, as offered for your
+            craft. Add a corner motif if you wish.
           </p>
         </div>
       </div>

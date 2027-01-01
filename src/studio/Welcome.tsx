@@ -21,9 +21,10 @@ function Look({ id, base, onPick }: { id: string; base: Design; onPick: (id: str
   )
 }
 
-export function Welcome({ base, onPick, onClose }: { base: Design; onPick: (id: string) => void; onClose: () => void }) {
+export function Welcome({ base, notice, onPick, onClose }: { base: Design; notice?: string; onPick: (id: string) => void; onClose: () => void }) {
   return (
     <Dialog title="Where shall we begin?" wide onClose={onClose}>
+      {notice && <p className="st-alert" role="alert">{notice}</p>}
       <p>Choose a saree to start from. Every thread of it can be changed, and you can switch craft later.</p>
       <div className="st-looks">
         {FIRST.map((id) => (

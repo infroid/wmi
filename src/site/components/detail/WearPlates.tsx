@@ -29,11 +29,11 @@ export function NamesPlate() {
           <Choices
             rows={[
               ['Where', 'Pallu end, pallu corner, inner end, back of the blouse, sleeve'],
-              ['How', 'Woven, embroidered or painted, as the craft allows'],
+              ['How', 'Embroidery on every craft; weaving or painting on some'],
               ['How much', 'Up to six pieces of lettering, 40 characters each, 0.8 to 15 cm high'],
             ]}
           />
-          <p className="plate-note">The atelier checks that your lettering can be made.</p>
+          <p className="plate-note">The studio marks each piece of lettering as still to be checked.</p>
         </div>
       </div>
     </Plate>
@@ -73,8 +73,7 @@ export function BlousePlate() {
             })}
           </dl>
           <p className="plate-note">
-            The studio asks only for what your design needs. Or send a blouse that fits, ask for a video fitting, or
-            decide with the atelier.
+            The studio asks only for what your design needs, and you can leave the measurements for later.
           </p>
         </div>
       </div>

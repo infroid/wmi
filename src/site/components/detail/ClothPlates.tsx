@@ -28,7 +28,7 @@ export function ClothPlate() {
       <Choices rows={FIBRES.map((f) => [f.name, f.about])} />
       <p className="plate-note">
         Six yards ({metres(LENGTH_CM['six-yard'])} m) or nine ({metres(LENGTH_CM['nine-yard'])} m), with or without an{' '}
-        {BLOUSE_PIECE_CM} cm blouse piece, 100 to 125 cm wide. Each craft offers only the yarns it is made in.
+        {BLOUSE_PIECE_CM} cm blouse piece, 100 to 125 cm wide. The studio lists the yarns it offers for each craft.
       </p>
     </Plate>
   )
@@ -56,7 +56,10 @@ export function ZariPlate() {
         </figure>
       </div>
       <Choices rows={ZARI_OPTIONS.map((z) => [z.name, z.about])} />
-      <p className="plate-note">On screen the three zaris are drawn alike; they differ in what the thread is made of.</p>
+      <p className="plate-note">
+        On screen the three zaris are drawn alike; they differ in what the thread is made of. The studio offers some
+        crafts only with zari, and others only without.
+      </p>
     </Plate>
   )
 }

@@ -6,7 +6,7 @@
  */
 import { FIBRES, fibre } from './catalog'
 import { DYES, toHex, type Hex } from './colour'
-import { CRAFTS, craftOf, startFrom } from './crafts'
+import { canLetter, CRAFTS, craftOf, startFrom, techniqueFor } from './crafts'
 import type {
   Blouse, Border, Body, CustomMotif, Design, Finishing, MotifRef, PalluSection, PalluSectionKind, TextMark, TextPlacement,
 } from './design'
@@ -80,7 +80,7 @@ const given = <T extends object>(args: Args, keys: (keyof T & string)[]): Partia
   Object.fromEntries(keys.filter((k) => args[k] !== undefined).map((k) => [k, args[k]])) as Partial<T>
 
 function requireOneOf<T extends string>(value: T, allowed: readonly T[], what: string, craftName: string): T {
-  if (!allowed.includes(value)) throw new ActionError(`${craftName} is not made with that ${what}. It offers: ${allowed.join(', ')}.`)
+  if (!allowed.includes(value)) throw new ActionError(`This studio offers ${craftName} with these ${what}s: ${allowed.join(', ')}.`)
   return value
 }
 
@@ -91,11 +91,6 @@ function nextId(prefix: string, used: readonly string[]): string {
 }
 
 /* ---------- craft ---------- */
-
-const techniqueFor = (craftId: string): TextMark['technique'] => {
-  const own = craftOf(craftId).ownDrawing
-  return own === 'embroidery' ? 'embroidered' : own
-}
 
 /** Move a design to another craft, keeping every choice that craft can honestly make. */
 export function adaptToCraft(design: Design, craftId: string): { design: Design; adjusted: string[] } {
@@ -122,7 +117,7 @@ export function adaptToCraft(design: Design, craftId: string): { design: Design;
       warp: ground(design.body.warp, reference.body.warp),
       weft: ground(design.body.weft, reference.body.weft),
     },
-    zari: keep(design.zari, craft.zari || design.zari === 'none', 'none', 'zari'),
+    zari: keep(design.zari, design.zari === 'none' ? !craft.zariRequired : craft.zari, reference.zari, 'zari'),
     border: { ...design.border, top: border(design.border.top, reference.border.top), bottom: border(design.border.bottom, reference.border.bottom) },
     pallu: {
       ...design.pallu,
@@ -130,7 +125,7 @@ export function adaptToCraft(design: Design, craftId: string): { design: Design;
     },
     texts: design.texts.map((t) => ({
       ...t,
-      technique: keep(t.technique, t.technique !== 'woven' || craft.ownDrawing === 'woven', techniqueFor(craft.id), 'lettering technique'),
+      technique: keep(t.technique, canLetter(craft, t.technique), techniqueFor(craft), 'lettering technique'),
     })),
   }
   return { design: next, adjusted: [...new Set(adjusted)] }
@@ -173,7 +168,7 @@ const CLOTH_ACTIONS: Action[] = [
     change: (design, args) => {
       const craft = craftOf(design.craft)
       if (args.fibre !== undefined && !craft.fibres.includes(String(args.fibre))) {
-        throw new ActionError(`${craft.name} is made in: ${craft.fibres.map((f) => fibre(f)?.name ?? f).join(', ')}.`)
+        throw new ActionError(`This studio offers ${craft.name} on: ${craft.fibres.map((f) => fibre(f)?.name ?? f).join(', ')}.`)
       }
       const cloth = { ...design.cloth, ...given<Design['cloth']>(args, ['fibre', 'weight', 'length', 'widthCm', 'blousePiece']) }
       return { design: { ...design, cloth }, label: 'Cloth' }
@@ -186,7 +181,8 @@ const CLOTH_ACTIONS: Action[] = [
     change: (design, args) => {
       const craft = craftOf(design.craft)
       const zari = args.zari as Design['zari']
-      if (zari !== 'none' && !craft.zari) throw new ActionError(`${craft.name} is not made with zari.`)
+      if (zari !== 'none' && !craft.zari) throw new ActionError(`This studio does not offer ${craft.name} with zari.`)
+      if (zari === 'none' && craft.zariRequired) throw new ActionError(`This studio offers ${craft.name} only with zari.`)
       return { design: { ...design, zari }, label: 'Zari' }
     },
   },
@@ -437,8 +433,8 @@ const textFields = {
 function editText(design: Design, args: Args, mark: TextMark): TextMark {
   const technique = (args.technique ?? mark.technique) as TextMark['technique']
   const craft = craftOf(design.craft)
-  if (technique === 'woven' && craft.ownDrawing !== 'woven') throw new ActionError(`${craft.name} cannot weave lettering. ${craft.ownDrawingNote}`)
-  if (technique === 'painted' && craft.ownDrawing !== 'painted') throw new ActionError(`Lettering is painted only on a hand-painted saree. Use ${techniqueFor(craft.id)}.`)
+  if (technique === 'woven' && craft.ownDrawing !== 'woven') throw new ActionError(`This studio does not offer woven lettering on ${craft.name}. ${craft.ownDrawingNote}`)
+  if (technique === 'painted' && craft.ownDrawing !== 'painted') throw new ActionError(`Lettering is painted only on a hand-painted saree. Use ${techniqueFor(craft)}.`)
   return { ...mark, ...given<TextMark>(args, ['text', 'placement', 'heightCm']), technique, colour: hexArg(args, 'colour', mark.colour) }
 }
 
@@ -499,7 +495,7 @@ const NAME_ACTIONS: Action[] = [
       if (design.texts.length >= 6) throw new ActionError('Up to 6 pieces of lettering. Remove one first.')
       const base: TextMark = {
         id: nextId('t', design.texts.map((t) => t.id)), text: '', placement: 'pallu-end', heightCm: 3,
-        colour: design.border.bottom.thread, technique: techniqueFor(design.craft),
+        colour: design.border.bottom.thread, technique: techniqueFor(craftOf(design.craft)),
       }
       return { design: { ...design, texts: [...design.texts, editText(design, args, base)] }, label: 'Added lettering' }
     },
@@ -538,14 +534,15 @@ const NAME_ACTIONS: Action[] = [
 
 function setFit(design: Design, args: Args): Change {
   const measurements = { ...design.fit.measurements }
-  for (const [id, value] of Object.entries((args.measurements ?? {}) as Record<string, number>)) {
+  const asked = (args.measurements ?? {}) as Record<string, number>
+  for (const [id, value] of Object.entries(asked)) {
     const measure = measureOf(id)
     if (!measure) throw new ActionError(`Unknown measurement "${id}". See list_options with what="measurements".`)
     if (value === 0 && id !== 'heel_height') delete measurements[id]
     else if (value < measure.min || value > measure.max) throw new ActionError(`${measure.name} of ${value} cm looks wrong; expected ${measure.min} to ${measure.max} cm.`)
     else measurements[id] = value
   }
-  const heightCm = measurements.height ?? design.fit.heightCm
+  const heightCm = 'height' in asked ? (measurements.height ?? null) : design.fit.heightCm
   const method = (args.method ?? (args.measurements ? 'measurements' : design.fit.method)) as Design['fit']['method']
   const fit = { ...design.fit, ...given<Design['fit']>(args, ['drape']), method, measurements, heightCm }
   return { design: { ...design, fit }, label: 'Fit' }
@@ -593,9 +590,9 @@ const FIT_ACTIONS: Action[] = [
   },
   {
     name: 'set_fit', title: 'Drape and measurements', level: 'change',
-    description: 'Drape style, how the fit will be taken, and measurements in cm by id (0 clears one). Only enter measurements the person gave you.',
+    description: 'Drape style, whether the fit is from measurements or decided later, and measurements in cm by id (0 clears one). Only enter measurements the person gave you.',
     input: object({
-      drape: ids(DRAPES), method: pick(['measurements', 'video', 'sample-blouse', 'later']),
+      drape: ids(DRAPES), method: pick(['measurements', 'later']),
       measurements: { type: 'object', properties: {}, additionalProperties: { type: 'number', minimum: 0, maximum: 250 } },
     }),
     change: setFit,
@@ -617,7 +614,7 @@ function listOptions(design: Design, args: Args): unknown {
     case 'crafts':
       return CRAFTS.map((c) => ({
         id: c.id, name: c.name, kind: c.kind, place: c.place, technique: c.technique, ownDrawing: c.ownDrawingNote,
-        fibres: c.fibres, patterns: c.patterns, borders: c.borders, palluBands: c.pallu, motifs: c.motifs, zari: c.zari, limits: c.notes,
+        fibres: c.fibres, patterns: c.patterns, borders: c.borders, palluBands: c.pallu, motifs: c.motifs, zari: c.zari, zariRequired: c.zariRequired ?? false, limits: c.notes,
       }))
     case 'colours': return DYES
     case 'motifs': return MOTIFS.map((m) => ({ id: m.id, name: m.name, usualForCraft: craftOf(design.craft).motifs.includes(m.id) }))
@@ -635,7 +632,7 @@ const VIEWS = ['saree', 'flat', 'drape', 'pallu', 'border', 'body', 'blouse'] as
 const OTHER_ACTIONS: Action[] = [
   {
     name: 'get_design', title: 'Read the design', level: 'read',
-    description: 'The saree as it is now: every choice in words, the raw values with ids, what the atelier must confirm and what the person has locked. Call this before changing anything.',
+    description: 'The saree as it is now: every choice in words, the raw values with ids, what the atelier must confirm and what the person has locked. Body measurements are not shown to you, only which ids are filled. Call this before changing anything.',
     input: object({}),
     read: (design) => ({ design, spec: specRows(design).map((r) => `${r.part} | ${r.label}: ${r.value}`) }),
   },

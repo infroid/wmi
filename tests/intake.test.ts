@@ -31,6 +31,7 @@ describe('order intake', () => {
       [post(order(), 'https://evil.example'), 403],
       [post({ ...order(), consent: false }), 400],
       [post({ ...order(), design: { craft: 'x' } }), 400],
+      [post({ ...order(), design: { ...blankDesign(), motifs: [{ id: 'c1', name: 'x', rows: [] }] } }), 400],
       [post({ ...order(), contact: { name: '', reach: '' } }), 400],
       [post({ ...order(), padding: 'x'.repeat(300_000) }), 400],
       [post(order(), SITE, '/orders'), 404],

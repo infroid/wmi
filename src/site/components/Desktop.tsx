@@ -3,7 +3,7 @@ import { actionNamed } from '../../core/actions'
 const CAN = [
   'Use the same controls you do: colours, borders, pallu bands, names, blouse and finishing.',
   'Look at a picture of the design before it answers.',
-  'Take back its own changes. Yours stay yours.',
+  'Take back its own changes. It cannot undo yours.',
 ]
 
 const CANNOT = [
@@ -36,7 +36,7 @@ export function Desktop() {
             ))}
           </ol>
           <figcaption>
-            An example request and the studio actions it calls for. The last opens the review; you send it.
+            An example request and the studio actions it calls for. The last opens the review; an AI never sends it.
           </figcaption>
         </figure>
         <div className="rules">
@@ -56,7 +56,7 @@ export function Desktop() {
               ))}
             </ul>
           </div>
-          <p className="status">There is no desktop download yet. Until there is, design in your browser.</p>
+          <p className="status">There is no desktop download yet. Design in your browser.</p>
         </div>
       </div>
     </section>

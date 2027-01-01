@@ -11,6 +11,8 @@ export type McpStatus = {
   token: string | null
   /** For clients that start a local program (stdio). */
   stdio: { command: string; args: string[]; env: Record<string, string> } | null
+  /** Another program held the address used last time, so the address and the token are new. */
+  moved: boolean
   error: string | null
 }
 
@@ -20,6 +22,8 @@ export type DesktopBridge = {
   mcp: {
     status(): Promise<McpStatus>
     setEnabled(enabled: boolean): Promise<McpStatus>
+    /** Replace the token while AI control is on. */
+    newKey(): Promise<McpStatus>
   }
   /** The person's own Claude API key, encrypted by the operating system. */
   apiKey: {

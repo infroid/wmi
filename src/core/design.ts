@@ -123,6 +123,7 @@ export type Blouse = {
 }
 
 export type Fit = {
+  /** 'video' and 'sample-blouse' are no longer offered: `parseDesign` reads them as 'later'. */
   method: 'measurements' | 'video' | 'sample-blouse' | 'later'
   drape: string
   heightCm: number | null

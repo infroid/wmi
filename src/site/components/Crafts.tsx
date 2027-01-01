@@ -12,8 +12,9 @@ export function Crafts() {
       <header className="wrap chapter-head">
         <h2 id="crafts-title">Choose how it is made.</h2>
         <p>
-          {CRAFTS.length} crafts, each tied to a place and each with its own limits. The studio keeps to them. A
-          Geographical Indication (GI) name goes on a finished saree only when its maker is a registered authorised user.
+          {CRAFTS.length} crafts, each tied to a place. For each, the studio offers a set list of yarns, patterns,
+          borders and pallu bands. A Geographical Indication (GI) name goes on a finished saree only when its maker is a
+          registered authorised user.
         </p>
       </header>
       <div className="wrap">

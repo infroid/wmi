@@ -14,7 +14,8 @@ const MAX_ZOOM = 40
 const fitTo = (region: Rect, size: Size): Camera => ({
   cx: region.x + region.w / 2,
   cy: region.y + region.h / 2,
-  zoom: Math.min(MAX_ZOOM, Math.min((size.w - 24) / region.w, (size.h - 24) / region.h)),
+  // Never zero or less, however small the window leaves the view.
+  zoom: Math.max(0.1, Math.min(MAX_ZOOM, (size.w - 24) / region.w, (size.h - 24) / region.h)),
 })
 
 function useSize(ref: RefObject<HTMLDivElement | null>): Size {
@@ -95,7 +96,8 @@ export function FlatView({ design, region, regionKey, onPick }: {
     setCamera(fitTo(region, size))
   }
   useEffect(() => {
-    if (!size.w || !canvas.current) return
+    // A canvas with no height cannot be painted.
+    if (!size.w || !size.h || !canvas.current) return
     const frame = requestAnimationFrame(() => canvas.current && draw(canvas.current, design, camera, size))
     return () => cancelAnimationFrame(frame)
   }, [design, camera, size])

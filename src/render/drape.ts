@@ -161,7 +161,7 @@ const shapeKey = (d: Design) => {
   const { borderTop, borderBottom } = layoutOf(d)
   const cut = { ...d.blouse, colour: null, motif: null }
   const borders = [borderTop.h, borderBottom.h, d.border.bottom.style === 'none', d.border.bottom.widthCm]
-  return JSON.stringify([drapeShown(d.fit.drape), d.cloth, d.pallu.lengthCm, borders, cut, d.finishing])
+  return JSON.stringify([drapeShown(d.fit.drape), d.cloth, d.zari === 'none', d.pallu.lengthCm, borders, cut, d.finishing])
 }
 
 /** Lettering painted before its font has arrived is painted again once it has. */

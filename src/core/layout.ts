@@ -62,6 +62,13 @@ export function layoutOf(design: Design): Layout {
   }
 }
 
+/** The height each pallu band is drawn at, to 0.1 cm: rounded edge to edge, so the figures add up to the pallu. */
+export function bandHeights(design: Design): Map<string, number> {
+  const { pallu, sections } = layoutOf(design)
+  const tenth = (cm: number) => Math.round(cm * 10) / 10
+  return new Map(sections.map(({ id, rect }) => [id, tenth(tenth(rect.x + rect.w - pallu.x) - tenth(rect.x - pallu.x))]))
+}
+
 const within = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h
 
 /** The part under a point; borders get a generous reach so thin ones can still be tapped. */

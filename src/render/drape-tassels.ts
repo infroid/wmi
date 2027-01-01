@@ -8,8 +8,9 @@ import type { Finishing } from '../core/design'
 
 export type TasselStyle = Exclude<Finishing['tassels'], 'none'>
 
-const thread = (colour: Hex) =>
-  new MeshStandardMaterial({ color: colour, roughness: isZari(colour) ? 0.38 : 0.62, metalness: isZari(colour) ? 0.75 : 0, flatShading: true })
+/** `metal` is false on a saree without zari, where a gold or silver tone is only dyed yarn. */
+const thread = (colour: Hex, metal = isZari(colour)) =>
+  new MeshStandardMaterial({ color: colour, roughness: metal ? 0.38 : 0.62, metalness: metal ? 0.75 : 0, flatShading: true })
 
 type Part = { geometry: BufferGeometry; drop: number; aside?: number; lean?: number }
 
@@ -43,9 +44,9 @@ function instances(part: Part, material: Material, points: Vector3[]): Instanced
   return mesh
 }
 
-export function tassels(points: Vector3[], style: TasselStyle, length: number, colour: Hex): Group {
+export function tassels(points: Vector3[], style: TasselStyle, length: number, colour: Hex, zari: boolean): Group {
   const group = new Group()
-  const material = thread(colour)
+  const material = thread(colour, zari && isZari(colour))
   for (const part of parts(style, length)) group.add(instances(part, material, points))
   if (style === 'beaded') {
     // A metal bead above each head, gold unless the thread is silver.

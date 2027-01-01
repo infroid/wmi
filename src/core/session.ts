@@ -1,10 +1,11 @@
 /** One open design with its history and locks. Screen controls and AI clients both act through `run`. */
 import { ActionError, actionNamed, type Action, type Args, type ViewTarget } from './actions'
-import type { Design } from './design'
+import { ZARI_SHADES } from './colour'
+import type { Design, MotifRef, TextPlacement } from './design'
 import { History } from './history'
 import { checkDesign, type Issue } from './rules'
 import { problem } from './schema'
-import { differences, PARTS, type Difference, type Part } from './spec'
+import { differences, isMeasurement, PARTS, type Difference, type Part } from './spec'
 
 export type Actor = { kind: 'person' } | { kind: 'ai'; name: string }
 
@@ -16,26 +17,69 @@ const byline = (actor: Actor) => (actor.kind === 'person' ? 'you' : actor.name =
 /** What the screen can do for an action: turn to a part, or take a picture of one. */
 export type Host = {
   show(view: ViewTarget): void
-  picture(view: ViewTarget): Promise<string> // PNG data URL
+  picture(view: ViewTarget): Promise<string> // image data URL
+  /** What the person is in the middle of, which an AI must not pull from under them. */
+  busy?(): 'reviewing' | 'drawing' | null
 }
 
 export type Reply =
   | { ok: true; message: string; changes?: Difference[]; issues?: Issue[]; data?: unknown; image?: string }
   | { ok: false; message: string }
 
+/* ---------- what each lock holds ---------- */
+
+/** The graphs of the own motifs among `refs`, so that redrawing one changes every part drawn with it. */
+const graphs = (d: Design, ...refs: MotifRef[]) => d.motifs.filter((m) => refs.includes(`custom:${m.id}`)).map((m) => m.rows)
+
+const lettering = (d: Design, ...places: TextPlacement[]) => d.texts.filter((t) => places.includes(t.placement))
+
+/** What the blouse takes from the lower border: its sleeve bands, or else the threads its motif is worked in. */
+function fromLowerBorder(d: Design): unknown {
+  const { bottom } = d.border
+  if (d.blouse.make === 'none' && !d.cloth.blousePiece) return null
+  if (d.blouse.sleeveBorder && bottom.style !== 'none') return [bottom, graphs(d, bottom.motif)]
+  return d.blouse.motif === 'none' ? null : [bottom.thread, bottom.accent]
+}
+
 const SLICES: Record<Part, (d: Design) => unknown> = {
   cloth: (d) => [d.craft, d.cloth, d.zari],
-  body: (d) => d.body,
-  border: (d) => d.border,
-  pallu: (d) => d.pallu,
+  body: (d) => [d.body, graphs(d, d.body.motif), lettering(d, 'inner-end')],
+  border: (d) => [d.border, graphs(d, d.border.top.motif, d.border.bottom.motif)],
+  pallu: (d) => [d.pallu, graphs(d, d.pallu.corner, ...d.pallu.sections.map((s) => s.motif)), lettering(d, 'pallu-end', 'pallu-corner')],
   names: (d) => [d.texts, d.motifs],
-  blouse: (d) => d.blouse,
+  blouse: (d) => [d.blouse, d.cloth.blousePiece, graphs(d, d.blouse.motif), lettering(d, 'blouse-back', 'blouse-sleeve'), fromLowerBorder(d)],
   finish: (d) => d.finishing,
   fit: (d) => d.fit,
 }
 
+const ZARI_COLOUR = new RegExp(Object.keys(ZARI_SHADES).join('|'), 'i')
+
+/** Turning zari off or on reworks whatever is in a zari shade, so it counts as a change to that part too. */
+function held(d: Design, part: Part): string {
+  const slice = JSON.stringify(SLICES[part](d))
+  return ZARI_COLOUR.test(slice) ? `${slice}|${d.zari === 'none'}` : slice
+}
+
 export const changedParts = (before: Design, after: Design): Part[] =>
-  PARTS.map((p) => p.id).filter((part) => JSON.stringify(SLICES[part](before)) !== JSON.stringify(SLICES[part](after)))
+  PARTS.map((p) => p.id).filter((part) => held(before, part) !== held(after, part))
+
+/* ---------- what an AI is shown ---------- */
+
+// Body measurements are the person's own: an AI learns which are filled or changed, and only the values it sent itself.
+const HIDDEN = '(not shown)'
+
+const unmeasured = (design: Design): Design => ({ ...design, fit: { ...design.fit, heightCm: null, measurements: {} } })
+
+const filled = ({ fit }: Design) => [...new Set([...(fit.heightCm === null ? [] : ['height']), ...Object.keys(fit.measurements)])]
+
+function withoutValues(changes: Difference[], sent: Args): Difference[] {
+  const own = (sent.measurements ?? {}) as Record<string, number>
+  return changes.map((d) => {
+    if (!isMeasurement(d.key)) return d
+    const known = d.key.replace(/^m-/, '') in own
+    return { ...d, from: d.from && HIDDEN, to: d.to && (known ? d.to : HIDDEN) }
+  })
+}
 
 export class Session {
   readonly history: History
@@ -88,25 +132,47 @@ export class Session {
   }
 
   private async perform(action: Action, args: Args, actor: Actor, mergeKey?: string): Promise<Reply> {
-    if (action.level === 'read') return this.read(action.name, action.read(this.design, args))
+    const wait = actor.kind === 'ai' ? this.interrupting(action) : null
+    if (wait) return wait
+    if (action.level === 'read') {
+      const shown = actor.kind === 'ai' ? unmeasured(this.design) : this.design
+      return this.read(action.name, action.read(shown, args), actor)
+    }
     if (action.level === 'history') return this.step(action.name === 'undo' ? 'undo' : 'redo', actor)
     if (action.level === 'view') return this.view(action.name, args)
     const before = this.design
     const change = action.change(before, args)
-    const parts = changedParts(before, change.design)
     const renamed = JSON.stringify(before) !== JSON.stringify(change.design)
     if (!renamed) return { ok: true, message: change.note ?? 'Nothing changed: it is already like that.', changes: [] }
-    const blocked = this.blocked(parts, actor)
+    const blocked = this.blocked(changedParts(before, change.design), actor)
     if (blocked) return blocked
     this.history.commit(change.design, change.label, byline(actor), mergeKey)
     const message = [change.label, change.note].filter(Boolean).join('. ')
-    return { ok: true, message, changes: differences(before, change.design), issues: checkDesign(change.design) }
+    return { ok: true, message, changes: this.changesSince(before, actor, args), issues: checkDesign(change.design) }
   }
 
-  private read(name: string, data: unknown): Reply {
+  private changesSince(before: Design, actor: Actor, sent: Args = {}): Difference[] {
+    const changes = differences(before, this.design)
+    return actor.kind === 'ai' ? withoutValues(changes, sent) : changes
+  }
+
+  /** Why an AI must wait: the person is checking their order, or drawing something the review would close. */
+  private interrupting({ name, level }: Action): Reply | null {
+    const doing = this.host?.busy?.()
+    if (doing === 'reviewing' && (level === 'change' || level === 'history')) {
+      return { ok: false, message: 'Nothing was changed: the person has the review open. Tell them what you would change, and that you can once they close it.' }
+    }
+    if (doing === 'drawing' && name === 'prepare_order') {
+      return { ok: false, message: 'The review was not opened: the person is drawing a motif. Ask them to save or close the drawing, then try again.' }
+    }
+    return null
+  }
+
+  private read(name: string, data: unknown, actor: Actor): Reply {
     if (name !== 'get_design') return { ok: true, message: 'Choices listed.', data }
-    const locked = [...this.locks]
-    return { ok: true, message: 'The current design.', data: { ...(data as object), lockedByPerson: locked }, issues: checkDesign(this.design) }
+    const measured = actor.kind === 'ai' ? { measurementsFilled: filled(this.design) } : {}
+    const seen = { ...(data as object), ...measured, lockedByPerson: [...this.locks] }
+    return { ok: true, message: 'The current design.', data: seen, issues: checkDesign(this.design) }
   }
 
   private blocked(parts: Part[], actor: Actor): Reply | null {
@@ -114,7 +180,8 @@ export class Session {
     const held = parts.filter((p) => this.locks.has(p))
     if (!held.length) return null
     const names = held.map((p) => PARTS.find((x) => x.id === p)?.name ?? p).join(', ')
-    return { ok: false, message: `The person has locked: ${names}. Leave it as it is, or ask them to unlock it.` }
+    const why = held.includes('blouse') && parts.includes('border') ? ' The blouse follows the lower border.' : ''
+    return { ok: false, message: `The person has locked: ${names}.${why} Leave it as it is, or ask them to unlock it.` }
   }
 
   /** Undo and redo. An assistant may only take back or restore its own steps. */
@@ -132,7 +199,7 @@ export class Session {
     if (direction === 'undo') this.history.undo()
     else this.history.redo()
     const message = `${direction === 'undo' ? 'Undid' : 'Redid'}: ${target.label}`
-    return { ok: true, message, changes: differences(before, this.design) }
+    return { ok: true, message, changes: this.changesSince(before, actor) }
   }
 
   private async view(name: string, args: Args): Promise<Reply> {

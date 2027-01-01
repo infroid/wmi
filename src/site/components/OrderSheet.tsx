@@ -29,15 +29,15 @@ function Groups({ shown }: { shown: Row[] }) {
   )
 }
 
-/** A real design written out by the same code that writes what the atelier receives. */
+/** A real design written out by the same code that writes the studio's review and commission file. */
 export function OrderSheet() {
   return (
     <aside className="order-sheet" aria-labelledby="sheet-title">
       <p className="sheet-tag">An example design</p>
-      <h3 id="sheet-title">What the atelier receives</h3>
+      <h3 id="sheet-title">Your design, written out</h3>
       <Groups shown={rows.filter((row) => FIRST.has(row.part))} />
       <div className="sheet-part">
-        <h4>For the atelier to confirm</h4>
+        <h4>Still to be checked</h4>
         <ul>
           {toConfirm.map((issue) => (
             <li key={issue.id}>{issue.message}</li>
