@@ -1,0 +1,41 @@
+/* The desktop studio, the closing invitation and the footer: the darker end of the page. */
+.desktop { background: var(--neel); color: var(--paper); }
+.desktop :focus-visible,
+.closing :focus-visible,
+.footer :focus-visible { outline-color: var(--mitti); }
+.desktop .chapter-head h2::before { border-bottom-color: var(--mitti); }
+
+.desktop-layout { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; gap: 2.5rem 4rem; }
+.exchange { padding: clamp(1.25rem, 3vw, 2.25rem); border: 1px solid var(--line-light); background: rgb(255 250 242 / 5%); }
+.exchange .you { margin: 0 0 1.5rem; font-family: var(--display); font-size: clamp(1.35rem, 2.4vw, 1.85rem); line-height: 1.4; }
+.exchange ol { margin: 0; padding: 0; list-style: none; counter-reset: call; }
+.exchange li { display: flex; gap: 0.9rem; padding: 0.7rem 0; border-top: 1px solid var(--line-light); counter-increment: call; }
+.exchange li::before { color: var(--mitti); content: counter(call); }
+.exchange figcaption { margin-top: 1rem; color: var(--mitti); }
+
+.rules { display: grid; gap: 2rem; }
+.rules h3 { color: var(--mitti); font-size: 1.5rem; }
+.rules ul { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.rules li { padding: 0.65rem 0; border-top: 1px solid var(--line-light); }
+.status { margin: 0; padding-left: 0.9rem; border-left: 3px solid var(--kansa); }
+
+.closing { padding-block: clamp(3.5rem, 7vw, 5.5rem); background: var(--lac); color: var(--paper); }
+.closing .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; }
+.closing h2 { max-width: 18ch; font-size: clamp(2rem, 4.4vw, 3.4rem); }
+.btn-on-dark { border-color: var(--paper); background: var(--paper); color: var(--lac); }
+.btn-on-dark:hover { border-color: var(--kora); background: var(--kora); }
+
+.footer { padding-block: 3.5rem 2rem; background: var(--deep-lac); color: var(--paper); }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 2rem 3rem; }
+.footer img { width: 56px; height: 56px; margin-bottom: 0.75rem; border-radius: 50%; background: var(--paper); }
+.footer p { margin: 0; }
+.footer-name { font-family: var(--display); font-size: 1.4rem; }
+.footer nav { display: grid; align-content: start; }
+.footer nav a { display: flex; align-items: center; min-height: 44px; color: var(--paper); }
+.footer-note { color: var(--mitti); font-size: 0.95rem; }
+.footer-base { grid-column: 1 / -1; padding-top: 1.5rem; border-top: 1px solid var(--line-light); color: var(--mitti); font-size: 0.88rem; }
+
+@media (max-width: 899px) {
+  .desktop-layout,
+  .footer-grid { grid-template-columns: minmax(0, 1fr); }
+}

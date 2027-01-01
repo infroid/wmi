@@ -30,13 +30,21 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1' # the website needs no desktop runtime
       - name: Lint
         run: npm run lint
+      - name: Test
+        run: npm test
+      # Ordering stays off until the repository variable is set to the intake service's address.
       - name: Build site into web/
         run: npm run build
+        env:
+          VITE_ORDER_ENDPOINT: ${{ vars.VITE_ORDER_ENDPOINT }}
       - name: Verify Pages artifact
         run: |
           test -f web/index.html
+          test -f web/studio.html
           test -f web/images/campaign/women/hero-wide.webp
           test -f web/images/campaign/men/hero-wide.webp
           test "$(find web/images/campaign -type f -name '*.webp' | wc -l | tr -d ' ')" = "24"

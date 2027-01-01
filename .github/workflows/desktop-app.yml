@@ -1,0 +1,77 @@
+name: Build desktop app
+
+# Installers are kept as workflow artifacts only. Nothing is published or released.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['desktop/**', 'package.json', 'package-lock.json', '.github/workflows/desktop-app.yml']
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos
+            os: macos-latest
+            platform: --mac
+            installers: release/*.dmg
+            app: release/mac-arm64/Wear My India Studio.app/Contents/MacOS/Wear My India Studio
+          - name: windows
+            os: windows-latest
+            platform: --win
+            installers: release/*.exe
+            app: release/win-unpacked/Wear My India Studio.exe
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # electron has no install script; electron-builder downloads the runtime it packages.
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test the desktop app
+        run: npx vitest run tests/desktop.test.ts
+      - name: Build the studio and the app
+        run: npm run desktop:build
+        env:
+          VITE_ORDER_ENDPOINT: ${{ vars.VITE_ORDER_ENDPOINT }}
+      # Without a Developer ID the Mac app is signed ad hoc and the Windows installer is unsigned.
+      - name: Build installers
+        run: npx electron-builder ${{ matrix.platform }} --publish never
+      # Starts the packaged app and drives it as an AI client would.
+      - name: Check that the built app runs
+        timeout-minutes: 10
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          node tests/desktop/e2e.mjs
+        env:
+          WMI_APP: ${{ matrix.app }}
+          WMI_E2E_OUT: e2e-out
+      - name: Upload what the app showed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screens-${{ matrix.name }}
+          path: e2e-out
+          if-no-files-found: ignore
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: wear-my-india-studio-${{ matrix.name }}
+          path: ${{ matrix.installers }}
+          if-no-files-found: error

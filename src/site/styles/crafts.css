@@ -1,0 +1,53 @@
+.crafts { --glyph-ground: var(--kora); }
+.kind { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0 4.5rem; margin-top: 2.75rem; }
+.kind > h3 { padding-top: 1.4rem; border-top: 1px solid var(--kajal); font-size: 1.3rem; }
+.kind > div { border-top: 1px solid var(--kajal); }
+
+.craft + .craft { border-top: 1px solid var(--line-strong); }
+.craft summary {
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 11rem) minmax(0, 1fr) 1.5rem;
+  grid-template-areas: 'name place cloth mark';
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  padding: 1rem 0;
+  list-style: none;
+  cursor: pointer;
+}
+.craft summary::-webkit-details-marker { display: none; }
+.craft-name { grid-area: name; font-family: var(--display); font-size: 1.4rem; line-height: 1.2; }
+.craft summary:hover .craft-name { color: var(--lac); text-decoration: underline; text-underline-offset: 0.2em; }
+.craft-place { grid-area: place; color: var(--muted); font-size: 0.93rem; line-height: 1.35; }
+.craft summary .swatch { grid-area: cloth; height: 60px; aspect-ratio: auto; }
+.craft-mark { grid-area: mark; font-size: 1.5rem; text-align: right; }
+.craft-mark::before { content: '+'; }
+.craft[open] .craft-mark::before { content: '\2212'; }
+
+.craft-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: 'facts choose' 'cloth choose'; grid-template-rows: auto 1fr; gap: 1.5rem 3rem; padding: 1rem 0 3rem; }
+.craft-facts { grid-area: facts; }
+.craft-technique { margin: 0 0 1.25rem; font-family: var(--display); font-size: 1.5rem; line-height: 1.35; }
+.craft-gi { margin: 0 0 1.25rem; padding-left: 0.9rem; border-left: 3px solid var(--kansa); font-size: 0.98rem; }
+.craft-limits { margin: 0 0 1.25rem; padding-left: 1.1rem; }
+.craft-sources { margin: 0; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+.craft-choose { grid-area: choose; }
+.craft-choose .choices { margin-top: 0; }
+.craft-choose .choices > div { grid-template-columns: 9rem minmax(0, 1fr); }
+.craft-choose .glyphs { margin-top: 1.5rem; }
+.craft-cloth { grid-area: cloth; }
+.craft-cloth .swatch { max-width: 26rem; margin-bottom: 1rem; }
+.craft-cloth .btn { min-height: 48px; padding-block: 0.6rem; line-height: 1.25; text-align: center; }
+
+@media (max-width: 899px) {
+  .kind { grid-template-columns: minmax(0, 1fr); }
+  .kind > h3 { padding-bottom: 0.25rem; }
+  .kind > div { border-top-color: var(--line-strong); }
+  .craft summary {
+    grid-template-columns: minmax(0, 1fr) 1.5rem;
+    grid-template-areas: 'name mark' 'place mark' 'cloth cloth';
+  }
+  .craft summary .swatch { margin-top: 0.4rem; }
+  .craft-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'facts' 'cloth' 'choose'; grid-template-rows: auto; }
+}
+@media (max-width: 559px) {
+  .craft-choose .choices > div { grid-template-columns: minmax(0, 1fr); }
+}

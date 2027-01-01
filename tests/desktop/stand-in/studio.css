@@ -1,0 +1,4 @@
+body { margin: 0; padding: 2rem; background: var(--kora); color: var(--kajal); font-family: var(--body); }
+h1 { margin: 0 0 0.25rem; font-family: var(--display); font-weight: 400; }
+#cloth { overflow: hidden; }
+#cloth canvas { display: block; width: 100%; height: auto; }
